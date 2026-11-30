@@ -26,7 +26,9 @@ date: "Revised 9 November 2026 (original analysis 5 October 2026)"
 
 ::: {.figure-box}
 
+::: {.figure-caption}
 **Figure 1. Recommended compounds to advance against diabetic retinopathy, ranked by certainty of engaging a named target in a named compartment (not by potency).** Margin is free drug concentration ÷ free EC₅₀ at the retinal vascular endothelium, at Cmax; 1.0 is parity and every value is below it. All margins modelled [Mod] over 23 inputs (Sections 2.3 and 3.3).
+:::
 
 | # | Compound | Role | Endothelial margin, Cmax | Rationale |
 |---|---|---|---|---|
@@ -35,7 +37,9 @@ date: "Revised 9 November 2026 (original analysis 5 October 2026)"
 | **3** | Elafibranor + GFT1007 | Probe, 12 wk | **0.136** (7.3× short) | Closest of the PPARα agents, and only via its active metabolite. Equal PPARδ potency makes it a pro-angiogenic risk in retinal vasculature |
 | **4** | **Seladelpar** | **PPARδ probe** | **0.558** on PPARδ (1.8× short) | The only compound within reach of a retinal receptor, and it is the wrong receptor: a hazard finding before an opportunity |
 
-*Olezarsen (matched non-PPAR apoC-III suppression) and inclisiran (3–5× the apoB effect of any fibrate) are carried as the control and falsification arms. Fenofibrate adds an esterase step to #1 without adding pharmacology. The stage is the same for every entry: mild-to-moderate non-proliferative disease.*
+::: {.figure-note}
+*Note to Figure 1: olezarsen (matched non-PPAR apoC-III suppression) and inclisiran (3–5× the apoB effect of any fibrate) are carried as the control and falsification arms. Fenofibrate adds an esterase step to #1 without adding pharmacology. The stage is the same for every entry: mild-to-moderate non-proliferative disease.*
+:::
 
 :::
 
@@ -67,7 +71,7 @@ Margin is defined as free drug concentration divided by free EC₅₀ at a given
 
 Plasma exposure was drawn from FDA labels, with Cavg,ss derived as AUC(0–τ)/τ and Cmax reported as the best case. GFT1007 carries 3.2× the parent's exposure [M] and was modelled as a fifth compound, equipotent with elafibranor. The model comprises 23 inputs and 200,000 Monte-Carlo draws. Because the EC₅₀ is corrected for assay serum binding (EC₅₀,free = EC₅₀,nominal × f~u,assay~), the free-fraction term appears on both sides and largely cancels. A 20-fold swing in pemafibrate's unmeasured plasma protein binding moves its margin only 2.3× [Mod].
 
-**Calibration anchor.** In the systemic comparator arm of an eye-drop study, Huang et al. [1] dosed C57BL/6J mice with fenofibrate 2 mg/kg/day i.p. for 7 days and measured fenofibric acid by LC-MS 6 h after the last dose: 0.140 ± 0.044 ng/mg total protein in pooled vitreous/retina against 86.304 ± 22.780 ng/mg in plasma [M]. The unit is ng per mg of *total protein*, not of tissue; conversion as a per-tissue-mass figure overstates retinal concentration roughly tenfold (neural retina is ~10% protein), and a second header ambiguity admits a 60-fold misreading. The paper's own choroid:plasma ratio (8.469/1.726 = 4.9, matching its text) confirms the common-unit reading. Because the sample pools vitreous and retina, the inversion keeps the phases separate:
+**Calibration anchor.** In the systemic comparator arm of an eye-drop study, Huang et al. [1] dosed C57BL/6J mice with fenofibrate 2 mg/kg/day i.p. for 7 days and measured fenofibric acid by LC-MS 6 h after the last dose: 0.140 ± 0.044 ng/mg total protein in pooled vitreous/retina against 86.304 ± 22.780 ng/mg in plasma [M]. The unit is ng per mg of *total protein*, not of tissue; conversion as a per-tissue-mass figure overstates retinal concentration roughly tenfold (neural retina is \~10% protein), and a second header ambiguity admits a 60-fold misreading. The paper's own choroid:plasma ratio (8.469/1.726 = 4.9, matching its text) confirms the common-unit reading. Because the sample pools vitreous and retina, the inversion keeps the phases separate:
 
 C~u,retina~ = M × P / (V~vitreous~ + V~retina~ / f~u,retina~)
 
@@ -75,7 +79,7 @@ C~u,retina~ = M × P / (V~vitreous~ + V~retina~ / f~u,retina~)
 
 **Sensitivity.** Saltelli/Jansen Sobol indices on log₁₀(margin) were computed over 819,200 model evaluations per compound-compartment and aggregated by input block (potency, barrier, plasma exposure), so that a block with eighteen individually small contributions is not under-ranked.
 
-**Ionisation.** No experimental pKa, logP or logD exists for the four compounds in ChEMBL, PubChem or the reachable literature (ChEMBL no longer serves `cx_logd`, `cx_logp` or `cx_most_apka`). pKa was assumed from each head group's unsubstituted parent acid and logD(7.4) computed by Henderson–Hasselbalch [C].
+**Ionisation.** No experimental pKa, logP or logD exists for the four compounds in ChEMBL, PubChem or the reachable literature (ChEMBL no longer serves `cx_logd`, `cx_logp` or `cx_most_apka`). pKa was assumed from each head group's unsubstituted parent acid and logD~7.4~ computed by Henderson–Hasselbalch [C].
 
 ## 2.4 Expression analyses
 
@@ -83,7 +87,7 @@ Single-cell detection (% of cells with ≥1 UMI) was computed from raw counts in
 
 ## 2.5 Auxiliary analyses
 
-*FGF21 relay.* Plasma and active FGF21 concentrations were placed on one axis in 200,000 Monte-Carlo draws over published spreads, after converting PF-05231023 (a ~190 kDa CovX-body with two FGF21 arms; mature FGF21 19.5 kDa) to FGF21-equivalents through moles. *Efflux axis.* ChEMBL activities on nine LXR-axis genes were tabulated, 1,009 potent LXR ligands were filtered physicochemically, and a two-compartment burden model dL/dt = J~in~ − k~t~·E·L − k~a~·A·L was solved. *Neutral PPARα ligand design.* The AF-2 pocket geometry was measured from five agonist complexes, 25 candidate head groups were screened by computed acceptor span, efficacy was modelled with a two-state H12 model, and five scaffolds were carried through the exposure model. Full model code and data are listed in the Data Availability section.
+*FGF21 relay.* Plasma and active FGF21 concentrations were placed on one axis in 200,000 Monte-Carlo draws over published spreads, after converting PF-05231023 (a \~190 kDa CovX-body with two FGF21 arms; mature FGF21 19.5 kDa) to FGF21-equivalents through moles. *Efflux axis.* ChEMBL activities on nine LXR-axis genes were tabulated, 1,009 potent LXR ligands were filtered physicochemically, and a two-compartment burden model dL/dt = Jᵢₙ − kₜ·E·L − kₐ·A·L was solved. *Neutral PPARα ligand design.* The AF-2 pocket geometry was measured from five agonist complexes, 25 candidate head groups were screened by computed acceptor span, efficacy was modelled with a two-state H12 model, and five scaffolds were carried through the exposure model. Full model code and data are listed in the Data Availability section.
 
 # 3. Results
 
@@ -166,13 +170,13 @@ In neither model does the diabetic phenotype appear without diabetic stress; wha
 | GFT1007 | PPARα | 13.5× | 0.37–476× |
 | Seladelpar | PPARδ | 1.5× | 0.14–16.5× |
 
-**Variance.** At endothelium and RPE the potency block (EC₅₀ and its assay serum conditions) accounted for a mean total Sobol index of 0.694 (range 0.589–0.818), barrier 0.194 and plasma exposure 0.111. In neural retina the barrier block dominated (0.509) with potency at 0.428 [Mod]. First-order indices summed to ~1.0 (near-additive in log space).
+**Variance.** At endothelium and RPE the potency block (EC₅₀ and its assay serum conditions) accounted for a mean total Sobol index of 0.694 (range 0.589–0.818), barrier 0.194 and plasma exposure 0.111. In neural retina the barrier block dominated (0.509) with potency at 0.428 [Mod]. First-order indices summed to \~1.0 (near-additive in log space).
 
 ## 3.4 The FGF21 relay fails
 
-Reported retinal protection used PF-05231023 at 50–100 ng/mL, equivalent to 10,263–20,526 pg/mL of FGF21 once the ~90% scaffold mass is removed [C]; no concentration below 50 ng/mL has been tested on any retinal preparation [M]. Achievable plasma FGF21 on a fibrate is limited to a 1.28–1.61× rise over a baseline of 85–235 pg/mL in healthy adults (450–670 pg/mL in T2D with retinopathy), with a maximum observed absolute concentration of ~1,000 pg/mL [M]. The Monte-Carlo ratio gave baseline 550 pg/mL [249–1,213], achievable 598 [260–1,378] and active 15,049 [5,012–44,809], a shortfall of **25.0× [6.3–98.7×]**, with P(achievable ≥ active) = 0.000 [Mod]. Three constraints are independent of the arithmetic:
+Reported retinal protection used PF-05231023 at 50–100 ng/mL, equivalent to 10,263–20,526 pg/mL of FGF21 once the \~90% scaffold mass is removed [C]; no concentration below 50 ng/mL has been tested on any retinal preparation [M]. Achievable plasma FGF21 on a fibrate is limited to a 1.28–1.61× rise over a baseline of 85–235 pg/mL in healthy adults (450–670 pg/mL in T2D with retinopathy), with a maximum observed absolute concentration of \~1,000 pg/mL [M]. The Monte-Carlo ratio gave baseline 550 pg/mL [249–1,213], achievable 598 [260–1,378] and active 15,049 [5,012–44,809], a shortfall of **25.0× [6.3–98.7×]**, with P(achievable ≥ active) = 0.000 [Mod]. Three constraints are independent of the arithmetic:
 
-1. Native FGF21 at ~10³–10⁴× the active concentration (5 mg/kg twice daily) had no effect on retinal neovascularisation in mouse oxygen-induced retinopathy, while the 28-h half-life conjugate was protective [4] [M].
+1. Native FGF21 at \~10³–10⁴× the active concentration (5 mg/kg twice daily) had no effect on retinal neovascularisation in mouse oxygen-induced retinopathy, while the 28-h half-life conjugate was protective [4] [M].
 2. Human retina lacks the obligate co-receptor β-Klotho (KLB 0.0 nTPM, 9.2th percentile, vs 16.6 in liver); Müller glia and endothelium have abundant FGFR1 (214.4 and 116.7 nCPM) but KLB of 1.0 and 1.1 nCPM [M]. FGF21 itself is flat zero in every retinal cell type [M].
 3. The epidemiological sign is wrong. Both FIELD analyses drew on the same assay of plasma FGF21 in 9,697 participants: higher baseline FGF21 was associated with prevalent microvascular disease and predicted new microvascular disease over five years among the 6,465 free of it at baseline [6], and a larger fenofibrate-induced FGF21 rise predicted faster glycaemic progression (HR 1.18, top tertile) among the 2,584 participants on lifestyle-only glucose control [7] [M].
 
@@ -190,9 +194,9 @@ Seladelpar needs a hepatic concentration factor of only 1.5× [Mod], so it does 
 
 ## 3.7 The efflux arm is the one place the arithmetic favours a new agent
 
-Of 3,732 qualifying activities across nine lipid-efflux axis genes, 3,729 were at LXRα/β and none at ABCA1, ABCG1, APOA1 or APOE [M]. The only approved drug with a recorded ABCA1 mechanism, probucol, is an inhibitor. LXR ligands are 79% neutral (802 of 1,009) [M], unlike the PPARα pocket's mandate for a lipophilic acid. Going neutral yields a paired median 10–12× gain in neural-retina Kp,uu (95% CI 1.9–64×) and relaxes the β-isoform selectivity needed for a 10× hepatic margin from ~2.73 to ~1.55 log units (a 1.16 log advantage) [Mod]. Of 83 measured acidic LXR ligands, none exceeds 2.73 log (best 2.66) [M]. However, no public molecule demonstrates the required selectivity in a cell: the maximum cell-based β-selectivity across 106 paired molecules is 1.37 log, and the five candidates that pass the neutral bar and a retinal-access filter derive from one 2018 patent using cell-free data [M]. Lipophilicity is the new liability (416 of 1,009 ligands have logD > 5) [C].
+Of 3,732 qualifying activities across nine lipid-efflux axis genes, 3,729 were at LXRα/β and none at ABCA1, ABCG1, APOA1 or APOE [M]. The only approved drug with a recorded ABCA1 mechanism, probucol, is an inhibitor. LXR ligands are 79% neutral (802 of 1,009) [M], unlike the PPARα pocket's mandate for a lipophilic acid. Going neutral yields a paired median 10–12× gain in neural-retina Kp,uu (95% CI 1.9–64×) and relaxes the β-isoform selectivity needed for a 10× hepatic margin from \~2.73 to \~1.55 log units (a 1.16 log advantage) [Mod]. Of 83 measured acidic LXR ligands, none exceeds 2.73 log (best 2.66) [M]. However, no public molecule demonstrates the required selectivity in a cell: the maximum cell-based β-selectivity across 106 paired molecules is 1.37 log, and the five candidates that pass the neutral bar and a retinal-access filter derive from one 2018 patent using cell-free data [M]. Lipophilicity is the new liability (416 of 1,009 ligands have logD > 5) [C].
 
-In the burden model, a transporter inducer (even 1000×) leaves steady-state burden infinite when transporter activity E = 0, whereas a direct acceptor at 0.1× healthy clearance gives a finite burden of 10.0 (Table 6). The acceptor contributes more only below E\* = k~a~·A/(k~t~·(F−1)) ≈ 0.011 for the cases modelled [Mod]; E in diabetic human retina has not been measured in any species and decides between the two programmes. Apolipoprotein A-I mimetics, reconstituted HDL and cyclodextrins do not cross the blood–retinal barrier, so a direct acceptor is an intravitreal proposition. That route is already standard of care in DR.
+In the burden model, a transporter inducer (even 1000×) leaves steady-state burden infinite when transporter activity E = 0, whereas a direct acceptor at 0.1× healthy clearance gives a finite burden of 10.0 (Table 6). The acceptor contributes more only below E\* = kₐ·A/(kₜ·(F−1)) ≈ 0.011 for the cases modelled [Mod]; E in diabetic human retina has not been measured in any species and decides between the two programmes. Apolipoprotein A-I mimetics, reconstituted HDL and cyclodextrins do not cross the blood–retinal barrier, so a direct acceptor is an intravitreal proposition. That route is already standard of care in DR.
 
 **Table 6.** Steady-state lipid burden at E = 0 [Mod].
 
@@ -214,13 +218,13 @@ Neutral heads raise neural-retina Kp,uu 19.7× (0.041 to 0.82–0.96), but the e
 | | OXZ-1 | SULF-1 | PHOS-1 | ACID-LOW (control) | HYDX-1 |
 |---|---|---|---|---|---|
 | Head group | oxazolidin-2-one | methyl sulfone | phosphonamidate | carboxylate | hydroxamic acid |
-| logD₇.₄ | 2.66 | 3.43 | 3.50 | −1.16 | 3.14 |
+| logD~7.4~ | 2.66 | 3.43 | 3.50 | −1.16 | 3.14 |
 | Derived EC₅₀ | 64 µM | 42 µM | 3.3 µM | 2.0 µM | 20 µM |
 | Kp,uu, neural retina | 0.82 | 0.94 | 0.96 | 0.041 | 0.94 |
 | Tissue Emax | 0.61 | 0.57 | 0.82 | 1.00 | 0.57 |
 | Dose for free-EC₅₀ occupancy | 833 g/day | 1,058 g/day | 36 g/day | 3.7 g/day | 541 g/day |
 
-The best neutral scaffold requires 36 g/day and a lipophilicity-stripped acid control still beats every neutral by 9.7× [Mod]. If endothelial retention scaled with the same efflux liability as neural retina, every neutral scaffold would improve by up to ~20× (PHOS-1 to ~1.8 g/day) [Mod], which is still not a dose. The probability of technical success to a Phase 2a retinal biomarker readout is 3–8% [R].
+The best neutral scaffold requires 36 g/day and a lipophilicity-stripped acid control still beats every neutral by 9.7× [Mod]. If endothelial retention scaled with the same efflux liability as neural retina, every neutral scaffold would improve by up to \~20× (PHOS-1 to \~1.8 g/day) [Mod], which is still not a dose. The probability of technical success to a Phase 2a retinal biomarker readout is 3–8% [R].
 
 ## 3.9 Ranking
 
@@ -263,15 +267,15 @@ Table 9 sequences ten experiments. Items 1–7 cost roughly $300–470k over 9�
 
 | # | Experiment | Cost | Time | Decides |
 |---|---|---|---|---|
-| 1 | Lipid-change covariate analysis of existing trial data | ~$0 | weeks | Supply limb vs everything else |
+| 1 | Lipid-change covariate analysis of existing trial data | \~$0 | weeks | Supply limb vs everything else |
 | 2 | PPARα/δ EC₅₀ panel, four compounds, one assay, stated physiological albumin | $30–60k | 2–3 mo | 69% of variance at endothelium/RPE |
-| 3 | Equilibrium dialysis (mouse fenofibric acid) + shake-flask logP ×4 | ~$15k | 1 mo | Tightens anchor |
+| 3 | Equilibrium dialysis (mouse fenofibric acid) + shake-flask logP ×4 | \~$15k | 1 mo | Tightens anchor |
 | 4 | Validated PPARα immunostain on donor retina | $15–30k | 2–3 mo | Antibody/transcript conflict |
 | 5 | Rodent transactivation vs transrepression, paired ocular LC-MS, knockout and non-PPAR lipid arms, PPARδ controls | $150–250k | 6–9 mo | Whether any local engagement occurs |
 | 6 | ABCA1/ABCG1 activity in diabetic human retina | $50–75k | 6 mo | Acceptor vs inducer |
-| 7 | LXR candidate transactivation in retinal cell; SREBF1 in hepatocyte | ~$40k | 3–4 mo | Cellular selectivity |
+| 7 | LXR candidate transactivation in retinal cell; SREBF1 in hepatocyte | \~$40k | 3–4 mo | Cellular selectivity |
 | 8 | Human aqueous drug + ANGPTL4 at cataract surgery | $50–100k | 6–12 mo | Neural-retina barrier; wrong-sign question |
-| 9 | Lipid clearance rate constant | ~$75k | 6 mo | Bounded vs delayed benefit |
+| 9 | Lipid clearance rate constant | \~$75k | 6 mo | Bounded vs delayed benefit |
 | 10 | RPE/photoreceptor-specific conditional deletion | $150–300k | 18–24 mo | Necessity in high-expression compartments |
 
 Kill criteria are: a flat rodent study with confirmed ocular drug concentration (no achievable local engagement; local chemistry stops); reproduction of the effect by a matched non-PPAR lipid arm; failure of receptor knockout to abolish the effect; a benefit that tracks lipid change tightly; confirmation of the current EC₅₀s; absence of PPARα protein from endothelium and microglia on validated stain; and failure of cellular β-selectivity in the LXR series. Observation windows must be justified against clearance rather than calendar: a stock readout (lesion burden) has time constant 1/clearance, the parameter this disease suppresses, and can read flat at twelve months while the mechanism is working, so flux should be primary [R].

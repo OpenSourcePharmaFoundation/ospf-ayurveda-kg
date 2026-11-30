@@ -709,3 +709,166 @@ which matters for a paper whose subject is drug candidates.
   must not be mistaken for body sections when Step 5 checks pagination.
 - §3.5 is now a longer paragraph than before; Step 5 should confirm it does not create a bad
   page break in the PDF.
+
+### Status — 2026-11-29 — step 4: Rendering hygiene (E1, E2 markdown side)
+
+`PAPER.md` is the only content file modified (19 insertions, 15 deletions). `REPORT.md`, the rest
+of the report directory and everything under `src/` are untouched. **Every change is markup-only:**
+reversing each edit mechanically on the new file reproduces the previous commit byte for byte.
+No claim, number, verdict, citation or wording changed. (The one wording-adjacent edit, the label
+on the Figure 1 note, is described under E2.)
+
+#### E1 — the convention chosen, and why
+
+The paper had three things sharing the `~` character plus Unicode subscripts: 26 tilde-subscript
+delimiters (13 closed pairs), 14 approximation signs ("~10%", "~$15k") that were never
+subscripts, and digit subscripts already in Unicode (`EC₅₀`, `log₂`, `log₁₀`, `pEC₅₀`). The 14
+approximation tildes were the real hazard: pandoc only treats `~…~` as a subscript when no
+whitespace lies between the pair, which is why they happened not to pair up, but nothing in the
+markup protected them.
+
+**Rule applied.**
+
+1. **Digits, and short index labels whose every character has a Unicode subscript → Unicode.**
+   Digit subscripts were already Unicode and are unchanged. `J~in~`, `k~t~`, `k~a~` became
+   `Jᵢₙ`, `kₜ`, `kₐ` (§2.5 burden model and §3.7's E\* expression). Rendered in headless Chrome
+   to confirm the glyphs exist and sit correctly before committing to them.
+2. **Descriptive word labels → pandoc tilde subscript, all kept and all closed.**
+   `C~u,retina~`, `V~vitreous~`, `V~retina~`, `f~u,retina~`, `f~u,assay~`, `C~aqueous~`,
+   `C~plasma,total~`, `f~u,plasma~`. Unicode has no subscript `q` or `y`, so `aqueous` and `assay`
+   cannot be written in Unicode at all. Writing only the representable ones in Unicode would
+   leave `(C~aqueous~/Cₚₗₐₛₘₐ,ₜₒₜₐₗ)` mixing two conventions *inside one formula*, and
+   `fᵤ,ᵣₑₜᵢₙₐ` beside `f~u,assay~` inside one sentence. Keeping the whole word-label family in
+   tilde markup avoids that, and pandoc emits a real `<sub>` / `w:vertAlign` for them in every
+   writer. **This reads the instruction ("prefer Unicode where the character exists") as
+   applying to symbols and indices, not to whole words.** If an all-Unicode paper is wanted
+   instead, it is a mechanical substitution except for the three labels containing `q`/`y`.
+3. **`logD`.** No Unicode subscript full stop exists, so `logD₇.₄` (Table 7) became `logD~7.4~`.
+   §2.3's `logD(7.4)` was the same quantity in function notation and was normalised to
+   `logD~7.4~` so the paper has one spelling of it. This is the only notation change outside the
+   rule's letter subscripts; say so if a reviewer prefers the function form.
+4. **Approximation signs → `\~`.** All 14 escaped. They render as a literal `~` in every writer
+   and can no longer be captured by a subscript pair.
+
+**Left alone deliberately:** `Cavg,ss`, `Cavg`, `Cmax`, `Kp,uu`, `EC₅₀,free` and
+`EC₅₀,nominal` are plain text with no subscript markup anywhere in the paper. Subscripting them would add
+markup rather than repair it, and they are consistent with each other. Noted so it is not read as
+an oversight.
+
+**Accounting for every `~` (34 in the file).**
+
+| Kind | Count | Where |
+|---|---|---|
+| Tilde-subscript delimiters (unescaped) | 20 = 10 closed pairs | `f~u,assay~` (§2.3), `C~u,retina~`, `V~vitreous~`, `V~retina~`, `f~u,retina~` (the §2.3 equation), `C~aqueous~`, `C~plasma,total~`, `f~u,plasma~` (§2.3 calibration), `logD~7.4~` ×2 (§2.3 Ionisation, Table 7) |
+| Escaped `\~` (approximation) | 14 | §2.3 ~10% protein; §2.5 ~190 kDa; §3.3 ~1.0; §3.4 ~90%, ~1,000, ~10³–10⁴×; §3.7 ~2.73, ~1.55; §3.8 ~20×, ~1.8; Table 9 ~$0, ~$15k, ~$40k, ~$75k |
+
+`grep -oP '(?<!\\)~'` → 20; `grep -o '\\~'` → 14; 20 + 14 = 34 = `grep -o '~'`. No unclosed or raw tilde.
+
+#### `E\*` (§3.7)
+
+Renders as `E*` in HTML and DOCX; no `<em>` is opened by it (`grep -c 'E<em>\|<em>\*\|E\*</em>'` → 0).
+Kept as `E\*`. The line now reads `E* = kₐ·A/(kₜ·(F−1)) ≈ 0.011`.
+
+#### E2 — Figure 1 box, markdown side
+
+The fenced div was already well-formed. It now has structural hooks so Step 5 never has to match
+prose. The AST is:
+
+```
+Div .figure-box   children: Div, Table, Div
+  Div .figure-caption   children: Para      (the bold caption)
+  Div .figure-note      children: Para      (the italic note)
+```
+
+- `::: {.figure-box}` is kept exactly as it was, and its colon fences are unchanged.
+- The caption and the note each sit in their own class so a CSS rule or a Lua filter can address
+  all three by class alone. Nothing depends on the words "Figure 1." or "Olezarsen (matched".
+- **Reads correctly with the border absent:** the caption is self-contained ("Figure 1. … ranked
+  by certainty … Margin is …"). The note was an unlabelled italic paragraph whose only link to
+  the figure was its position inside the box. It now opens "*Note to Figure 1: olezarsen …*".
+  That label is the one non-markup character change in this step, made because the task asks
+  that the note stand without the border. The sentence after it is unchanged except for the
+  capital letter that began it.
+- Rendered read-back with the class ignored (pandoc → plain) gives caption, table, note in order,
+  each legible on its own.
+- Not done, by design: no `custom-style=` attribute (pandoc's docx writer *does* honour that and
+  would give a markdown-side route to a Word box, but the plan assigns the docx solution to
+  Step 5's committed Lua filter), and no `id` on the div.
+
+#### Tables — all ten checked two independent ways
+
+Raw-line parse (split on unescaped `|`, header vs alignment row vs every body row) against
+pandoc's own AST (`-t json`, colspec count vs header cells vs every body-row cell count):
+
+| Table | Line | Columns | Body rows | Raw parse | AST |
+|---|---|---|---|---|---|
+| Figure 1 | 33 | 5 | 4 | OK | OK |
+| 1 | 100 | 6 | 11 | OK | OK |
+| 2 | 126 | 4 | 2 | OK | OK |
+| 3 | 139 | 6 | 5 | OK | OK |
+| 4 | 151 | 6 | 5 | OK | OK |
+| 5 | 165 | 4 | 5 | OK | OK |
+| 6 | 203 | 2 | 4 | OK | OK |
+| 7 | 218 | 6 | 6 | OK | OK |
+| 8 | 235 | 6 | 8 | OK | OK |
+| 9 | 268 | 5 | 10 | OK | OK |
+
+`malformed tables: 0`, `AST Table blocks: 10`. Header, alignment row and every body row have
+the same column count in all ten. Table 7's empty first header cell is intentional and counted.
+Each alignment row was checked for well-formed cells (three or more dashes, optional trailing
+colon); right-alignment (`---:`) appears on the numeric columns of Tables 1, 3, 4 and 5.
+
+#### YAML front matter
+
+Valid. Parsed with an independent parser (Ruby Psych `safe_load`) as well as pandoc's own:
+`title`, `author`, `date` are all strings, and the title **contains `": "`** which is safe
+because the whole value is double-quoted. Pandoc returns the title intact
+(`…Diabetic Retinopathy: A Quantitative Exposure Analysis…`). Exactly two `---` delimiter lines
+open the file. **No change was needed.**
+
+#### Checks run, with output
+
+```
+$ pandoc PAPER.md -t html -o <scratch>/paper_body.html
+exit=0  stderr_bytes=0
+
+$ pandoc PAPER.md -t docx -o /tmp/_check.docx
+exit=0  stderr_bytes=0        (/tmp/_check.docx written, 37,666 bytes)
+
+$ pandoc PAPER.md -t html --fail-if-warnings -o /dev/null
+exit=0
+
+$ pandoc PAPER.md -t html --standalone -o <scratch>/paper_full.html
+exit=0  stderr=0B
+```
+
+`grep -n ':::' PAPER.md` → six lines, all intended: the outer `.figure-box` open (27) and close
+(44), and the `.figure-caption` (29/31) and `.figure-note` (40/42) open/close pairs.
+
+HTML read-back (rendered to plain text, then scanned): `:::` → 0, `{.` → 0, backslash → 0,
+`[@` → 0, `figure-box` → 0, raw `<sub>` → 0. Literal `~` → 14, each one an intended
+approximation sign (printed and read, all 14 in context). The HTML carries exactly **10
+`<sub>` elements** (`7.4`×2, `aqueous`, `plasma,total`, `retina`, `u,assay`, `u,plasma`,
+`u,retina`×2, `vitreous`) matching the 10 intended pairs.
+
+DOCX read-back: `:::` → 0, `{.` → 0, literal `~` → 14, and **10 `w:vertAlign="subscript"` runs**
+in `word/document.xml`, again matching. Unicode glyphs `kₜ kₐ Jᵢₙ` survive in both. The figure-box
+is, as expected, not visible in the docx: that is Step 5's job.
+
+#### What Step 5 needs to know
+
+- **Hooks:** target `.figure-box`, `.figure-caption`, `.figure-note` by class in both the CSS and
+  the Lua filter. Pandoc's docx writer ignores all three unless a filter acts on them, so the
+  filter must wrap or restyle the Div itself (a bordered single-cell table or paragraph borders
+  via a custom style). The plain-text fallback for Word is the caption, the table and the note
+  in order, which already reads correctly.
+- **Column widths come from the alignment-row dash counts.** Every pipe-table row in this paper
+  exceeds pandoc's `--columns` (72), so pandoc ignores content width and assigns relative column
+  widths from the dashes in the `|---|---|` row. All separator rows use an identical `---` per
+  column, giving **equal-width columns**, which is the cause of E4's narrow Rationale column in
+  Figure 1 and likely of cramped long-text columns in Tables 7–9. Changing the dash counts is a
+  zero-content-change markdown lever Step 5 can use; it was not touched here because it is a
+  layout decision, not a hygiene one.
+- Tilde subscripts survive to PDF via HTML (`<sub>`), as does the Unicode set, so Step 5 should
+  see no raw tildes; the 14 `~` that do appear in the PDF are intentional.
+- Line numbers in `PAPER.md` have shifted by +4 after the Figure 1 box (new div fences).
