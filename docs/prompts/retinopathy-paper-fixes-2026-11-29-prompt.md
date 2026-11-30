@@ -424,6 +424,16 @@ full visual verification (issues E3, E4, E5, E6)**.
 
 **Before you start,** read the plan doc's status sections and `git log --oneline -15`.
 
+**An earlier attempt at this step ran and was killed mid-task.** It left work on disk,
+**uncommitted**: `scripts/export_paper.sh`, `scripts/export_paper/paper-print.css`,
+`scripts/export_paper/paper.lua`, a regenerated `PAPER.docx` and `PAPER.pdf`, and a
+`PAPER.html` beside the paper. It wrote no status section and recorded no page-by-page
+verification. **Review that work rather than redoing it from scratch** — read the script and
+the filter, satisfy yourself they are sound, regenerate if anything is stale, then do the
+visual verification it never did, and commit. If you judge the existing script wrong, say why
+in your status section before replacing it. Decide whether `PAPER.html` should be committed as
+an artefact or left out and removed; say which and why.
+
 **The problem.** Both committed exports — `PAPER.docx` and `PAPER.pdf`, beside the markdown at
 `data/reports/disease-explorer/diabetic-retinopathy/2026-10-05/export/paper/` — were produced
 ad hoc by throwaway tooling that no longer exists. There is no way to regenerate them. Nobody
@@ -454,13 +464,17 @@ pdflatex, lualatex, tectonic, typst, weasyprint, wkhtmltopdf and prince are all 
      a clear message if a tool is missing.
 2. **Regenerate both artefacts** with that script.
 3. **Look at every page of the PDF.** Use the `Read` tool's `pages` parameter — it renders PDF
-   pages visually — in batches of at most 20 pages, covering page 1 through the last page. For
-   each page check: tables do not overflow the page width or run off the edge; no table header
-   is orphaned from its body; Figure 1's box renders and its columns are readable; subscripts
-   appear as subscripts; and no literal markup artefact (`:::`, a bare `~`, a stray `*`,
-   `[M]`-style tags rendering wrongly) appears anywhere. **Record findings page by page** —
-   the previous pass checked three pages of fifteen and that gap is one of the issues you are
-   closing.
+   pages visually. **Read at most 2 pages per call** (e.g. `pages: "1-2"`, then `"3-4"`, and so
+   on) and write your findings for those pages into a scratch notes file in your job's tmp
+   directory immediately after each call, before making the next one. Rendered pages are very
+   large; a previous attempt at this step read too many at once, exhausted its context and was
+   killed mid-task without committing. Keep going until you have covered page 1 through the
+   last page. For each page check: tables do not overflow the page width or run off the edge;
+   no table header is orphaned from its body; Figure 1's box renders and its columns are
+   readable; subscripts appear as subscripts; and no literal markup artefact (`:::`, a bare
+   `~`, a stray `*`, `[M]`-style tags rendering wrongly) appears anywhere. **Record findings
+   page by page** — the previous pass checked three pages of fifteen and that gap is one of the
+   issues you are closing.
 4. **Inspect the DOCX (E3).** With no LibreOffice, unzip it and examine `word/document.xml`:
    confirm all ten tables are present as real Word tables with the right column counts, that
    Figure 1 is present and visually distinguished, and that no literal `:::`, stray tilde or
@@ -523,6 +537,17 @@ effort: medium
 **Plan doc:** `docs/todos/todo-retinopathy-paper-fixes.md`. Read it in full, including every
 `## Status` section Steps 1–5 appended. You are carrying out **Step 6 — Whole-paper
 verification and final status**. This is the last step in the chain.
+
+**An earlier attempt at this step was killed mid-task** while comparing export hashes, having
+written nothing. **Work incrementally and durably:** build your issue-by-issue verdict table in
+a scratch file in your job's tmp directory as you go, appending after each group of issues
+rather than holding it all in your head, and append the finished table to the plan doc before
+you move on to the lower-priority checks. Do not read rendered PDF pages unless a specific
+check needs one, and never more than 2 pages per `Read` call — rendered pages are very large
+and exhausting your context is how the previous attempt died. Note that comparing export
+artefacts by hash does not work: both the DOCX and the Chrome-produced PDF embed timestamps and
+differ run to run, so compare content (unzipped XML, extracted text, page count) instead, or
+simply confirm the script runs clean and the committed artefacts are newer than the markdown.
 
 **What to do.**
 
