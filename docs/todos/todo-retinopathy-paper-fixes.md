@@ -413,3 +413,172 @@ Methods and Data Availability prose, which is normal for database citations.
 - §3.5's "PPARα outnumbers its obligate RXR partner by at least 6.4:1 in rods" still has no
   in-paper support (C1) — untouched here, it is Step 3's.
 - Reference numbering is now stable; later steps can cite `[1]`–`[18]` without renumbering.
+
+### Status — 2026-11-29 — step 2: Numbers and internal consistency (D1–D5, C2)
+
+Every quantitative claim in `PAPER.md` was traced to a named source document; the ranking's four
+statements were reconciled; Tables 2–9 were checked cell by cell; C2's arithmetic was verified.
+**`PAPER.md` is the only file modified** (35 lines changed). `REPORT.md`, the evidence notes and
+everything under `src/` are untouched.
+
+#### Table-by-table mapping, paper → source
+
+| Paper | Source document | Verdict |
+|---|---|---|
+| Figure 1 (boxed ranking) | `retinal-exposure-model.md` §0 (margins, fold shortfalls) + `REPORT.md` abstract (roles, rationales) | **corrected** — margins re-rounded to the source's 0.0198 / 0.0267 |
+| Table 1 (PPAR detection by cell type) | `ppara-retinal-expression.md` §3 and §6 | all 55 cells match exactly |
+| Table 2 (conditional *Ppara* deletions) | `dr-evidence-absence-audit.md` §1 | matches (Step 1 had already fixed the microglia row) |
+| Table 3 (PPAR EC₅₀ distributions) | `retinal-exposure-model.md` §6 "Potency" | all 5 rows, every CI and censored record match |
+| Table 4 (margins at Cavg) | `retinal-exposure-model.md` §11 | **corrected** — D4, see below |
+| Table 5 (required hepatic Kp,uu) | `retinal-exposure-model.md` §10 | all 5 rows match; the note's sixth row (seladelpar/PPARα 1,130×) is omitted from the paper, which is a condensation, not an error |
+| Table 6 (steady-state burden at E = 0) | `retinal-lipid-efflux-candidates.md` §7 | matches |
+| Table 7 (five scaffolds) | `non-acidic-ppara-ligand-design.md` §4.2 | all 35 cells match (head, logD₇.₄, derived EC₅₀, Kp,uu, Emax, dose) |
+| Table 8 (candidate ranking) | `REPORT.md` §1 ranking table + `retinal-exposure-model.md` §0 + `dr-data-gap-closure.md` Gap 3 | **corrected** — margins, fenofibric-acid pChEMBL, fenofibrate row |
+| Table 9 (sequenced experiments) | `REPORT.md` §12.5 | all 10 rows, costs and durations match |
+
+Prose sources: §2.3–§2.4 and §3.3 from `retinal-exposure-model.md`; §3.1 and §3.5 from
+`ppara-retinal-expression.md`; §3.4 from `fgf21-concentration-bridge.md`; §3.2 and §4.3 from
+`dr-evidence-absence-audit.md`; §3.7 from `retinal-lipid-efflux-candidates.md`; §3.8 from
+`non-acidic-ppara-ligand-design.md`; §3.9 from `dr-data-gap-closure.md` §5 and Gap 3.
+
+#### D2 / D3 — the ranking now agrees with itself in all four places
+
+The ranking is stated in Figure 1, Table 8, the abstract's Results paragraph and §5 conclusion 1.
+Before this step those four disagreed in three ways; all three are fixed.
+
+1. **Rounding (D3).** Figure 1 and Table 8 gave `0.020` and `0.027` while §3.3 gave `0.0198` and
+   `0.0267`. Both roundings appear in `retinal-exposure-model.md` (its §0 table versus its own
+   status section), so neither was wrong — but Figure 1's own column mixed two significant
+   figures (0.020, 0.027) with three (0.136, 0.558). **All four statements now use the §0 table's
+   three-significant-figure values: 0.0198, 0.0267, 0.136, 0.558**, with fold shortfalls 51×,
+   37×, 7.3×, 1.8× unchanged. This diverges in presentation from `REPORT.md`, which uses 0.020 /
+   0.027 in its own tables; the underlying model output is identical.
+2. **Abstract ordering.** "37–51× below … for fenofibric acid and pemafibrate (margins 0.020 and
+   0.027)" listed the fold shortfalls in the opposite order to the margins. Rewritten per
+   compound: 51× / 0.0198 for fenofibric acid, 37× / 0.0267 for pemafibrate.
+3. **§5 conclusion 1 — "37–1,340×" excluded a value the paper itself reports.** Elafibranor +
+   GFT1007 is **7.3×** short at Cmax (`retinal-exposure-model.md` §0; the paper's own abstract and
+   §3.3), which falls outside the stated 37–1,340× span. **Flagged rather than silently
+   re-ranged:** `REPORT.md` (§2 state-of-knowledge table, §9.1, §13 conclusion 1) and
+   `dr-report-changelog.md`'s 2026-11-09 status line both carry the same "37–1,340×". The
+   conclusion now lists the four values individually (51×, 37×, 7.3×, 1,340×) instead of a span,
+   so it cannot disagree with Figure 1, Table 8 or §3.3. **No conclusion changes** — every
+   compound is still short — only the way the spread is stated. `REPORT.md` was not edited
+   (out of scope); the paper is now more precise than it.
+
+#### D4 — Table 4's seladelpar/PPARα row
+
+The RPE and neural-retina cells gave bare point values (`8.9e-4`, `6.3e-5`) where every other row
+gives a median with a 95% interval. The intervals exist in `retinal-exposure-model.md` §11 and are
+now restored: **RPE 8.9e-4 [2.8e-5–0.028]**, **neural retina 6.3e-5 [9.2e-7–2.3e-3]**. The paper
+had inherited the omission from `REPORT.md` §5.7, which drops them too.
+
+#### D5 — mismatches found and corrected in Tables 2–9
+
+- **Table 8, fenofibric-acid potency column.** The paper gave `4.82 median`; `REPORT.md` §1 gives
+  `4.82 median, 5.58 best`. Dropping the best-measured value left the column mixing a median
+  (fenofibric acid) with best-measured maxima (pemafibrate 9.00, elafibranor 8.00, seladelpar
+  8.72). **Restored to "4.82 median, 5.58 best".** 4.82 is the pEC₅₀ of Table 3's 15,000 nM
+  median [C]; 5.58 is the measured maximum from `dr-data-gap-closure.md` Gap 3 [M].
+- **Table 8, fenofibrate row — a real transcription error.** It read "42× worse ocular
+  distribution than the acid by the systemic route [C]". 42× is not that quantity. In Huang 2021's
+  arms (`dr-evidence-absence-audit.md` §3) fenofibrate is 0.033 ng/mg systemic against 1.402
+  topical — a **42× route penalty for the prodrug**, versus 3.4× for the acid (0.140 vs 0.472);
+  within the systemic arm the acid exceeds the prodrug only 4.2-fold. `REPORT.md` §1.1 states this
+  correctly in prose ("a 42× penalty for the prodrug fenofibrate but only 3.4× for the active
+  metabolite … that is a route comparison, not a partition ratio") and then **mis-states it in its
+  own §1 table cell, which is what the paper copied.** The cell now reads "systemic rather than
+  topical dosing penalises the prodrug 42× against the acid's 3.4× — a comparison of routes, not a
+  partition ratio [C]". **`REPORT.md` still carries the original error in its table; it is out of
+  scope here and is recorded for the user.**
+- Tables 1, 2, 3, 5, 6, 7 and 9: **no mismatch.** Nothing unresolved.
+
+#### C2 — §4.4 verified
+
+- Table 9 has **exactly ten rows** (items 1–10).
+- Items 1–7 sum to **$300k** low / **$470k** high (0 + 30 + 15 + 15 + 150 + 50 + 40; 0 + 60 + 15 +
+  30 + 250 + 75 + 40), matching "roughly $300–470k" exactly. "over 9–12 months" traces to
+  `REPORT.md` §12.5 and is consistent with the longest item in the set (6–9 mo) run in parallel.
+- All seven kill criteria refer to content the paper still contains: flat rodent study with
+  confirmed ocular concentration → item 5; matched non-PPAR lipid arm → item 5; receptor-knockout
+  failure → item 5; benefit tracking lipid change → item 1; confirmation of the current EC₅₀s →
+  item 2; absent PPARα protein on validated stain → item 4; failure of cellular β-selectivity in
+  the LXR series → item 7. **Nothing dangling.**
+
+#### D1 — tagging sweep
+
+Twenty-six untagged quantitative claims were tagged from their source: in the abstract (dose
+multiples, Kp,uu, hepatic factor, FGF21 shortfall, β-Klotho, acceptor span, 36 g/day, the 69%
+variance share), §2.3 (GFT1007's 3.2× exposure), §3.1 (detection percentiles, isoform ratios,
+depth-decile and nucleus-versus-whole-cell detection, the HPA IHC panel, the diabetic null), §3.3
+(the 3.4/4.5 log potency gap, dose multiples, the 30–50% triglyceride effect, the Sobol
+decomposition), §3.4 (the sub-50 ng/mL absence, retinal FGF21 zero, ADIPOR1), §3.5 (HMGCS2, the
+RXR ratio, ANGPTL4 expression), §3.6 (seladelpar's 1.5×, elafibranor's equal pChEMBL), §3.7 (79%
+neutral, 0 of 83, logD > 5, E\*), §3.8 (the 19.7× partition gain, 36 g/day and 9.7×, the logP
+sweep), §3.9 (the quercetin counts), and §4.4 (the 69%/19% split, the Table 9 estimates, the
+twelve-month stock-readout argument, the EC₅₀ conditional).
+
+Two other transcription errors were caught by the sweep and corrected:
+
+- **§3.4 constraint 1** said native FGF21 was dosed at "~10³–10⁴× **endogenous** exposure".
+  `fgf21-concentration-bridge.md` §4.3 attaches 10³–10⁴× to the **active concentration** (and
+  ~10⁵× to endogenous). Corrected to "the active concentration", which is also how `REPORT.md`
+  §13 conclusion 4 states it. *Note: the source note is internally inconsistent on the endogenous
+  multiple — its §0 says ~10⁴× and its §4.3 says ~10⁵×. The paper now avoids that figure entirely.*
+- **§3.5** said the effector programme was "detected in 10–50% of retinal cells" for "CPT1A,
+  ACADM, ACOX1, ABCG1, ABCA1 and others". `ppara-retinal-expression.md` §7 states **10–54% for
+  CPT1A, ACADM, ACOX1 and ABCG1**; ABCA1 spans 1.0–53.4% and does not fit the range. Corrected to
+  the source's exact claim and gene list.
+- **§2.4** named five of "six negative-control genes … and others". The sixth is CELA3A
+  (`ppara-retinal-expression.md` §2.4); it is now named.
+- **§3.9** attached the 0.046 mean to "153 compounds". `dr-data-gap-closure.md` §5 and `REPORT.md`
+  §1.2 attach it to **the 152 matched compounds**; the "3 of 153 bind any effector gene" figure was
+  also restored alongside the 15-of-153 figure.
+
+#### Numbers that do not trace to a source — flagged, not changed
+
+1. **"Inclisiran: 3–5× the apoB effect of any fibrate"** (Figure 1 footnote and Table 8 row 6).
+   It appears in `REPORT.md`'s abstract and §1 table, also untagged there, and in none of the seven
+   evidence notes. It predates the November evidence set and comes from the original 2026-10-05
+   analysis. **Left untagged deliberately** — tagging it would assert a provenance that was not
+   verified. It is the only remaining untagged quantitative claim in the body.
+2. **Table 9's costs and durations.** Planning estimates with no source document behind them;
+   the caption now says so and carries **[R]** rather than implying measurement.
+
+#### Deliberately untagged, by convention — stated so silence is not read as an oversight
+
+- **Methods (§2.1–§2.5) and Data Availability.** These describe what was done and with which
+  inputs (23 inputs, 200,000 draws, 819,200 evaluations, 4,828,235 cells, 36 rows, …), not claims
+  about the world. `REPORT.md` tags the same material the same way.
+- **§5 Conclusions (11 items).** Each restates a body claim that carries its tag at the point of
+  measurement; `REPORT.md` §13 does likewise.
+- **Numbers restated from a table named and tagged in the same paragraph** — e.g. §3.3's "values
+  of 37–92×" and "40–90×" immediately after Table 5 [Mod]. The tag on the table governs.
+- **§4.6 limitations (i)–(xii).** Statements about what has *not* been measured; the only figure
+  in the list (13,075,889 eye cells, none diabetic) is tagged [M].
+
+#### Checks run
+
+- `pandoc PAPER.md -t html` → parses, **no warnings**.
+- Column-count parse of every pipe table → **0 malformed tables**.
+- Tag census: **45 [M], 32 [Mod], 12 [C], 8 [R]**.
+- Ranking consistency: `grep` of every margin and fold-shortfall mention confirms Figure 1,
+  Table 8, §3.3, the abstract and §5 conclusion 1 agree on compound, role, margin and shortfall.
+  (Table 4's `0.027` is the *Cavg RPE* margin for fenofibric acid, a different quantity from
+  pemafibrate's `0.0267` Cmax endothelial margin; both are correct per §11 of the exposure model.)
+- `git status --porcelain` → only `PAPER.md` modified.
+
+#### What Step 3 needs to know
+
+- **§3.5's RXR 6.4:1 claim is now tagged [C]** but still has no in-paper support (C1). Step 3 owns
+  that; the tag does not resolve it.
+- **Step 1's FGF21 override stands.** §3.4 constraint 3 is more precise than
+  `fgf21-concentration-bridge.md` §8 (which attaches n = 9,697 to both FIELD results). Checked
+  against the source note this step and deliberately left as Step 1 wrote it: the primary abstracts
+  are unambiguous, and this is a documented exception to "the source note wins".
+- **For the user, not for a later step:** `REPORT.md` §1's ranking table contains the 42× error
+  described above, and its §5.7 margin table omits the seladelpar/PPARα intervals. Both are now
+  right in the paper and still wrong in `REPORT.md`, which this chain may not modify.
+- Step 1's note on §3.2's wording against ref 8 was checked: the sentence says the global-knockout
+  findings "in those cells remain confounded", which is what `dr-evidence-absence-audit.md` §4
+  states. No change needed.
