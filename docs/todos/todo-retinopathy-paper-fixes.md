@@ -582,3 +582,130 @@ Two other transcription errors were caught by the sweep and corrected:
 - Step 1's note on §3.2's wording against ref 8 was checked: the sentence says the global-knockout
   findings "in those cells remain confounded", which is what `dr-evidence-absence-audit.md` §4
   states. No change needed.
+
+### Status — 2026-11-29 — step 3: Dropped content and paper metadata (C1, B1–B3)
+
+`PAPER.md` is the only file modified. `REPORT.md`, the evidence notes and everything under
+`src/` are untouched.
+
+#### C1 — the four dropped blocks, each accounted for
+
+The test applied was the narrow one from Assumption 3: does a sentence *still in the paper*
+assert something the reader can no longer check, because its support was condensed away?
+
+| Dropped block | Source | Surviving claim depends on it? | Action |
+|---|---|---|---|
+| **RXR stoichiometry table** | `ppara-retinal-expression.md` §3.2 / `REPORT.md` §4.4 | **Yes** — §3.5 asserted "at least 6.4:1 in rods" with the table that carried the ratio gone | **Minimum support restored inline** (below) |
+| **FGF21 amplitude/duration caveat table** | `REPORT.md` §6.4 | No | No change |
+| **10-step assay cascade** | `REPORT.md` §12.7 | No | No change |
+| **Appendix file inventory** | `REPORT.md` APPENDIX | One narrow gap | One filename added to Data and Code Availability |
+
+**RXR (the known instance).** §3.5 now states the ratio's two inputs rather than only its
+quotient: rod PPARA detection **67.97%** (already in the paper's own Table 1) against a summed
+RXRA + RXRB + RXRG detection of **10.60%** [M], giving **at least 6.4:1** [C] — "at least"
+because summing the three marginals double-counts any cell expressing more than one RXR, so the
+sum is an upper bound on the fraction of rods carrying a partner, which is exactly why the
+source note calls the ratio conservative. The contrast cases from the same table (cones, RXRG
+alone 56.0%; Müller glia and endothelium balanced) are named in one clause. The source note's
+own caveat — transcript stoichiometry is not protein stoichiometry, RXR protein is long-lived,
+the test is co-IP or proximity ligation in donor retina — is stated in the paper instead of the
+bare parenthetical "(a hypothesis from transcript detection, not a finding)". **The figure, the
+tag and the claim are unchanged**; only its support is now present. §4.6 limitation (xi) still
+records the same reservation and was left as it stands.
+
+**FGF21 caveat table — no dependency.** `REPORT.md` §6.4 tabulated amplitude × duration ×
+retinal effect for native FGF21, PF-05231023 and a fibrate. Every element of it that the paper
+still uses is restated in §3.4 constraint 1 as prose with its own citation: native FGF21 at
+~10³–10⁴× the active concentration (5 mg/kg BID) had no effect, while the 28-h half-life
+conjugate was protective [4] [M]. The paper does not quote the table's "0.04× active" row; it
+quotes the Monte-Carlo 25.0× [6.3–98.7×] shortfall, which is derived in §3.4 itself. The
+dropped material is the *counter-argument* (duration might substitute for amplitude) and its
+rebuttal — an argument the paper never makes, so nothing in it dangles. Restoring it would add
+new argument, not support an existing claim.
+
+**10-step assay cascade — no dependency.** `REPORT.md` §12.7's cascade (rows 0–8, ten rows) is a
+*different table* from the paper's Table 9, which comes from `REPORT.md` §12.5 and which Step 2
+verified at ten rows. §4.4's "Table 9 sequences ten experiments" therefore refers to content the
+paper contains. Two claims that touch cascade material carry their own numbers where they
+appear: §3.3's serum correction (2.3×/3.8×/5.2×/5.0× [C]) and §3.8's assay-bias sentence
+(tissue Emax 57–82% against 92–98% in a coactivator-rich reporter; H12 rank correlations 0.73
+and 0.59 [Mod]). Neither points at the cascade.
+
+**Appendix file inventory — one narrow gap, closed.** The paper's Data and Code Availability
+section already re-expresses the inventory's substance (the six `src/analysis/` components and
+the processed outputs with their row counts). The exception: §2.4 asserts that PPARA, PPARD and
+PPARG were in the feature space of all 24 datasets, "so every reported zero is a measured
+non-detection" — a claim that rests on `retina_sc_gene_presence.tsv`, which the appendix listed
+and the paper's availability section did not. That filename is now listed, with one clause
+saying what it distinguishes and which section depends on it. The inventory's two ⚠ notes
+(the `opentargets__*` leakage columns and the held-out answer key) are benchmark-protocol
+instructions, not support for any claim in the paper, and stay out.
+
+**Decided against: reviving the dropped pravastatin paragraph.** Step 1 asked whether
+`REPORT.md` §5.3's pravastatin passage should come back to give reference 10 an in-body citation
+site. **No.** Reference 10 being uncited is a bibliographic untidiness, not an unsupported
+claim, and the **Note on reference use** already states plainly that [9] and [10] support report
+passages this condensation does not reproduce. Restoring the paragraph would add a scientific
+claim to the paper, which this step is forbidden to do. The same reasoning applies to [9].
+
+#### B2 — the five metadata sections now exist
+
+Placement follows journal convention: identity at the front, declarations at the back.
+
+| Section | Where | Content |
+|---|---|---|
+| Affiliations | under the keywords | `TODO:` — department, institution, city, country, numbered against the author list |
+| Corresponding author | under the keywords | `TODO:` — name, postal address, email |
+| Funding | after Data and Code Availability, before References | `TODO:` — grants with funder and award number, or an explicit "no external funding", plus any funder role |
+| Competing Interests | same | `TODO:` — financial and non-financial, per author, or an explicit "none declared"; notes that the eight assessed compounds have identifiable sponsors |
+| Author Contributions | same | `TODO:` — per author, CRediT roles; names the six computational components that need attribution |
+
+**Nothing was invented.** `grep -nE "TODO" PAPER.md` → **5 hits, all of them the five
+placeholders above.** No name, institution, department, city, email address, grant number or
+funder name appears anywhere in the file. The placeholders say what is needed and who must
+supply it; each is a sentence a human can replace without having to reconstruct what was meant.
+
+#### B1 — the author line is unchanged, and this is the user's decision
+
+`author: "OSPF Ayurveda Knowledge Graph Project"` is untouched, per Assumption 2.
+
+> **For the user.** The paper is attributed to an organisation, not to people. Journals require
+> named human authors who each meet authorship criteria, in an agreed order, with a named
+> corresponding author. Only you can decide who those people are. Until you do, the five
+> placeholders above cannot be filled, and three of them (affiliations, corresponding author,
+> contributions) are per-author and cannot even be drafted. This is the one blocking item in
+> this chain that no step can resolve.
+
+#### B3 — the computational/non-clinical disclosure is now prominent
+
+A bold standalone line sits immediately under the title block, before the keywords: the work is
+computational and literature-based, contains no new experimental data, is not a clinical
+recommendation, and every candidate, margin and ranking requires experimental validation. The
+sentence at the end of §4.6 was **kept** — it reads naturally as the close of the limitations
+list, and a reader who starts at the discussion still meets it. The two statements agree; the
+front one is the stronger, adding "no new experimental data" and naming the ranking explicitly,
+which matters for a paper whose subject is drug candidates.
+
+#### Checks run
+
+- `grep -nE "TODO" PAPER.md` → **5**, each an intended placeholder (listed above).
+- No invented name, affiliation, email, city, grant number or funder anywhere: verified by
+  reading the full diff of added lines.
+- `pandoc PAPER.md -t html` → parses, **no warnings**.
+- Author line byte-identical to before this step.
+- The 6.4:1 figure, its [C] tag and the "hypothesis, not a finding" qualification are unchanged;
+  no scientific claim, number or verdict was altered in this step.
+- `git status --porcelain` → only `PAPER.md` modified.
+
+#### What Step 4 needs to know
+
+- **New prose to check for rendering hygiene:** the §3.5 RXR sentence (contains `RXRA + RXRB +
+  RXRG`, no subscripts), the front-matter disclosure line, the two front-matter metadata
+  paragraphs, the three new back-matter `#` sections, and the lengthened
+  `retina_sc_gene_presence.tsv` clause in Data and Code Availability. None uses tilde subscripts;
+  the em dashes and `≥`/`×` characters match the paper's existing usage.
+- The three new back-matter sections are `#`-level headings, matching `# Data and Code
+  Availability` and `# References`. They will appear in any generated table of contents and
+  must not be mistaken for body sections when Step 5 checks pagination.
+- §3.5 is now a longer paragraph than before; Step 5 should confirm it does not create a bad
+  page break in the PDF.

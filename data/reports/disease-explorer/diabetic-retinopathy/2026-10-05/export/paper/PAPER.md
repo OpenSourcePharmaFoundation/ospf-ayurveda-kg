@@ -4,7 +4,13 @@ author: "OSPF Ayurveda Knowledge Graph Project"
 date: "Revised 9 November 2026 (original analysis 5 October 2026)"
 ---
 
+**This is a computational and literature-based analysis. It contains no new experimental data, nothing in it is a clinical recommendation, and every candidate, margin and ranking reported here requires experimental validation before it can be acted on.**
+
 **Keywords:** diabetic retinopathy; PPARα; fenofibrate; pemafibrate; blood–retinal barrier; free-drug hypothesis; OATP1B; FGF21; liver X receptor; drug repurposing
+
+**Affiliations.** TODO: institutional affiliation(s) for each author, with department, institution, city and country, numbered against the author list.
+
+**Corresponding author.** TODO: name, postal address and email address of the corresponding author.
 
 **Note on evidence grading.** Every quantitative claim carries one of four tags. **[M]** measured (a primary experimental result, regulatory label or structure, source named); **[C]** computed (arithmetic on measured values, stated at the point of use); **[Mod]** modelled (output of a model over distributions chosen to span a published spread); **[R]** reasoned (a pharmacological argument with no computation). Conflating these tags, that is, presenting reasoning with the confidence of measurement, is the failure this paper is written to avoid.
 
@@ -174,7 +180,7 @@ The retinal biology of FGF21 is real but adiponectin-mediated: adiponectin delet
 
 ## 3.5 Local transactivation is excluded quantitatively
 
-Free fenofibric acid sits roughly 600× below its free PPARα EC₅₀ in neural retina [Mod], robust across all 23 inputs. The effector programme is nevertheless present and expressed: CPT1A, ACADM, ACOX1 and ABCG1 were detected in 10–54% of retinal cells [M]. HMGCS2 is RPE-specific (23.0% vs ≤0.1% elsewhere) [M] and a direct PPARα target, making it the one tractable local-transactivation readout in human eye. PPARα outnumbers its obligate RXR partner by at least 6.4:1 in rods [C] (a hypothesis from transcript detection, not a finding).
+Free fenofibric acid sits roughly 600× below its free PPARα EC₅₀ in neural retina [Mod], robust across all 23 inputs. The effector programme is nevertheless present and expressed: CPT1A, ACADM, ACOX1 and ABCG1 were detected in 10–54% of retinal cells [M]. HMGCS2 is RPE-specific (23.0% vs ≤0.1% elsewhere) [M] and a direct PPARα target, making it the one tractable local-transactivation readout in human eye. PPARα also outnumbers its obligate RXR partner in rods: rod PPARA detection is 67.97% (Table 1) against a summed RXRA + RXRB + RXRG detection of 10.60% [M], giving a ratio of at least 6.4:1 [C] — at least, because summing the three marginals double-counts any cell expressing more than one RXR, so the sum is an upper bound on the fraction of rods carrying any partner. Cones are the opposite case (RXRG alone 56.0%), and Müller glia and endothelium are balanced [M]. This is a hypothesis from transcript detection, not a finding: transcript stoichiometry is not protein stoichiometry and RXR protein is long-lived, so the claim stands or falls on a co-immunoprecipitation or proximity-ligation measurement in donor retina that has not been made.
 
 ANGPTL4, a direct PPARα target and pro-permeability factor, is expressed in pericytes (23.1%), smooth muscle (22.9%) and endothelium (12.0%) [M], PPARδ-dominant compartments. Its induction cannot exceed a ceiling set by the observed fall in triglycerides (ANGPTL4 inhibits lipoprotein lipase). Fenofibrate and pemafibrate reliably raise circulating ANGPTL4 2–4× [M], so plasma ANGPTL4 is a mandatory biomarker. If local engagement is too weak to help, it is too weak to harm.
 
@@ -294,7 +300,19 @@ Every candidate here was judged on oral systemic feasibility for a disease whose
 
 # Data and Code Availability
 
-Analysis code is in the project repository under `src/analysis/` (`ocular_exposure/`, `retina_expression/`, `fgf21_bridge/`, `efflux_axis/`, `ppara_ligand_design/`, `dr_matrix/`). Processed outputs are in `data/processed/`, including `ocular_exposure_margins.tsv` (36 rows), `retina_sc_celltype_summary.tsv`, `retina_bulk_dr_expression.tsv`, `chembl_panel_bioactivities.csv` (62,219 measured activities; 16,407 on PPAR receptors) and `opentargets__DR_gene_disease.csv` (2,652 gene–disease associations). Public sources are CZ CELLxGENE Discover Census (LTS 2025-11-08), GEO GSE115828 and GSE160306, the Human Protein Atlas, ChEMBL and Open Targets.
+Analysis code is in the project repository under `src/analysis/` (`ocular_exposure/`, `retina_expression/`, `fgf21_bridge/`, `efflux_axis/`, `ppara_ligand_design/`, `dr_matrix/`). Processed outputs are in `data/processed/`, including `ocular_exposure_margins.tsv` (36 rows), `retina_sc_celltype_summary.tsv`, `retina_sc_gene_presence.tsv` (the feature-presence matrix that separates "absent from the feature space" from "below detection threshold", on which every reported zero in Section 2.4 rests), `retina_bulk_dr_expression.tsv`, `chembl_panel_bioactivities.csv` (62,219 measured activities; 16,407 on PPAR receptors) and `opentargets__DR_gene_disease.csv` (2,652 gene–disease associations). Public sources are CZ CELLxGENE Discover Census (LTS 2025-11-08), GEO GSE115828 and GSE160306, the Human Protein Atlas, ChEMBL and Open Targets.
+
+# Funding
+
+TODO: funding statement. For each author, name every grant, fellowship, contract or institutional award that supported this work, with the funder and award number, or state explicitly that the work received no external funding. State whether any funder had a role in the design of the analysis, the interpretation of the results or the decision to publish.
+
+# Competing Interests
+
+TODO: competing-interests statement. For each author, declare financial interests (employment, consultancy, honoraria, equity, patents filed or granted, paid expert testimony) and non-financial interests bearing on this work, or state explicitly that the authors declare no competing interests. The compounds assessed here — fenofibric acid, fenofibrate, pemafibrate, elafibranor, seladelpar, olezarsen, inclisiran and candesartan — are marketed or in development by identifiable sponsors; any relationship with those sponsors belongs in this statement.
+
+# Author Contributions
+
+TODO: author-contributions statement, one entry per author, using CRediT taxonomy roles (conceptualization, methodology, software, validation, formal analysis, investigation, data curation, writing — original draft, writing — review and editing, visualization, supervision, project administration, funding acquisition). The analysis comprises six computational components, each of which needs its contributions attributed: the free-drug exposure model, the retinal expression analyses, the FGF21 bridge, the lipid-efflux axis, the non-acidic ligand design, and the compound–gene binding matrix.
 
 # References
 
