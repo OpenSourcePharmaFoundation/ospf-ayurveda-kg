@@ -288,3 +288,128 @@ output, not by assertion. Commit if anything changed.
 ---
 
 ## Status
+
+### Status — 2026-11-29 — step 1: References (A1–A6)
+
+All eighteen references resolved and rewritten. Entries 1–14 now carry real titles, full
+author strings, journal, year, volume, issue and pages, in one uniform style
+(`Authors. Title. *Journal* Year;Vol(Issue):Pages. PMID xxxxxxx.`). The closing disclaimer
+(A2) is deleted outright — no entry needed a narrowed exception.
+
+**Resolution route.** Europe PMC `EXT_ID:<pmid> AND SRC:MED` with `resultType=core` returned
+seven of fourteen; the endpoint was slow (~20 s/record) and returned a 504 for three. NCBI
+E-utilities via the existing `src/analysis/fgf21_bridge/pubmed.py` (`efetch_abstracts`, one
+batched call) returned all fourteen including the three pre-1995 PMIDs of A6, so **A6 is a
+Europe PMC coverage/transport artefact, not bad PMIDs** — all three are real records. PMC full
+text for refs 1–5 via `src/analysis/fgf21_bridge/pmc.py`; PMC8698460 hit a 429 but its
+abstract plus `dr-evidence-absence-audit.md` §3 already covered the needed detail. Nothing
+under `src/` was modified.
+
+| Ref | PMID | Resolved title | Verdict |
+|---|---|---|---|
+| 1 | 34943243 | Therapeutic Effects of Fenofibrate Nano-Emulsion Eye Drops on Retinal Vascular Leakage and Neovascularization. *Biology (Basel)* 2021;10(12):1328 | corrected |
+| 2 | 41485550 | Peroxisome Proliferator-Activated Receptor α Deficiency Induces Vascular Pathologies through Endothelial Senescence in Diabetic Retinopathy. *Am J Pathol* 2026;196(4):960–975 | corrected |
+| 3 | 36497130 | The Protective Role of Microglial PPARα in Diabetic Retinal Neurodegeneration and Neurovascular Dysfunction. *Cells* 2022;11(23):3869 | corrected |
+| 4 | 28199833 | FGF21 Administration Suppresses Retinal and Choroidal Neovascularization in Mice. *Cell Rep* 2017;18(7):1606–1613 | corrected |
+| 5 | 36943533 | FGF21 via mitochondrial lipid oxidation promotes physiological vascularization in a mouse model of Phase I ROP. *Angiogenesis* 2023;26(3):409–421 | corrected |
+| 6 | 26055067 | Relationship of fibroblast growth factor 21 with baseline and new on-study microvascular disease in the Fenofibrate Intervention and Event Lowering in Diabetes study. *Diabetologia* 2015;58(9):2035–2044 | corrected |
+| 7 | 28606915 | Baseline Circulating FGF21 Concentrations and Increase after Fenofibrate Treatment Predict More Rapid Glycemic Progression in Type 2 Diabetes: Results from the FIELD Study. *Clin Chem* 2017;63(7):1261–1270 | corrected |
+| 8 | 30716067 | Neuroprotective effects of PPARα in retinopathy of type 1 diabetes. *PLoS One* 2019;14(2):e0208399 | corrected (volume/pages were already right) |
+| 9 | 39768065 | Pemafibrate Induces a Low Level of PPARα Agonist-Stimulated mRNA Expression of ANGPTL4 in ARPE19 Cell. *Bioengineering (Basel)* 2024;11(12):1247 | corrected |
+| 10 | 26431714 | Functional Characterization of Carrier-Mediated Transport of Pravastatin across the Blood-Retinal Barrier in Rats. *Drug Metab Dispos* 2015;43(12):1956–1959 | corrected |
+| 11 | 6696872 | Pharmacokinetics of oral acyclovir (Zovirax) in the eye. *Br J Ophthalmol* 1984;68(3):192–195 | corrected (A6 cleared) |
+| 12 | 15917572 | Levofloxacin disposition over time in aqueous humor of patients undergoing cataract surgery. *Antimicrob Agents Chemother* 2005;49(6):2554–2557 | corrected |
+| 13 | 1955654 | [Diffusion of pefloxacin in the aqueous humor and crystalline lens after repeated oral administration in man]. *J Fr Ophtalmol* 1991;14(4):260–264 (French) | corrected (A6 cleared) |
+| 14 | 6626018 | Aqueous penetration of oral and topical indomethacin in humans. *Arch Ophthalmol* 1983;101(10):1614–1616 | corrected (A6 cleared) |
+| 15 | — | CZ CELLxGENE Discover Census, LTS release 2025-11-08, `cellxgene-census` API, retrieved 2026-11-09 | versioned |
+| 16 | — | GEO GSE115828 (EyeGEx, 523 donors) and GSE160306 (79 samples / 43 donors), retrieved 2026-11-09 | versioned |
+| 17 | — | Human Protein Atlas **v25.1** (released 2026-05-25), IHC table from the archived v23 path | versioned, inferred (see below) |
+| 18 | — | **ChEMBL 37** (released 2026-05-01) | versioned, inferred (see below) |
+
+**No title, author, volume or page number was invented.** Ref 13 is a French-language article;
+PubMed carries only the bracketed English translation of its title, so that is what the entry
+gives, marked "Article in French", rather than a reconstructed French title.
+
+**How the versions in 17 and 18 were established** (neither fetcher records a release, so this
+is a dated inference, stated as such in the entries themselves): the repo's retina/ChEMBL data
+was committed 2026-11-09 (`git log` on `retina_hpa_bulk_ntpm.tsv`, `chembl_panel_bioactivities.csv`).
+HPA's release history shows v26.0 dated **2026-11-11** — after the fetch — and v25.1 dated
+2026-05-25, so the data is v25.1. The live ChEMBL status endpoint reports `chembl_db_version:
+ChEMBL_37`, released 2026-05-01, with nothing since, which brackets the fetch date.
+`src/analysis/retina_expression/hpa.py:42` pins `normal_tissue.tsv` to the `v23.proteinatlas.org`
+path, which the entry records.
+
+**Glosses.** Every "what this source is used for" gloss was removed from the citations and
+collected into a single **Note on reference use** paragraph after entry 18, which opens by
+stating it is not part of any citation (A5).
+
+#### Body-text citations changed, and why
+
+1. **§3.4 constraint 3 — the n = 9,697 double-attribution (A4).** Both FIELD papers assayed
+   plasma FGF21 in the *same* 9,697 participants, so neither cohort size was wrong, but the
+   analyses that produced the quoted results used subsets: ref 6's new-microvascular-disease
+   analysis used the **6,465** free of disease at baseline, and ref 7's glycaemic-progression
+   analysis (HR 1.18, top tertile) used the **2,584** participants on lifestyle-only glucose
+   control. The sentence now states the shared assay cohort and both analytic subsets.
+   `fgf21-concentration-bridge.md` §8 attaches 9,697 to both results and is **imprecise in the
+   same way** — it is the source note, so it was not edited, but Step 2 should know.
+2. **§3.4 closing paragraph — the adiponectin attribution (A4).** Ref 4 *does* contain
+   adiponectin data: APN deficiency completely abolished PF-05231023's suppression of
+   pathological neovascularisation in oxygen-induced retinopathy (full text, Fig 2D). Ref 5
+   reports that loss of APN abolished FGF21's promotion of **physiological** vascularisation in
+   the Phase I ROP model. So "two models" was right but hid that the two results are of
+   different kinds; the sentence now names which paper carries which, with [4] and [5] cited
+   separately rather than as [4,5].
+3. **§2.3 independent calibration.** `[11–14]` was cited for "three human cataract-surgery
+   datasets". Indometacin (ref 14) is a below-detection bound, not one of the three datasets,
+   so the citation is now `[11–13]` with `[14]` named as the anionic negative control. The
+   later `[11–14]` in §3.3 is correct as it stands, since that sentence does quote all four.
+4. **§3.2 "no phenotype without diabetic stress" — a claim-level defect the issue list did not
+   predict.** Both sources report phenotypes *without* diabetes: ref 2 finds reduced retinal
+   vessel length and mesh count at P17 in PPARαECKO under physiological conditions, and ref 3
+   finds reduced retinal thickness in PCKO versus age-matched WT at 8 months. What ref 3
+   reports as absent at baseline is **microgliosis** (microglial density did not differ between
+   non-diabetic PCKO, PCTG and WT). The sentence now says the *diabetic* phenotype is
+   diabetes-dependent and names the two baseline findings; the staging conclusion it supports
+   is unchanged. Table 2's microglia row reads "no baseline microgliosis" instead of "no
+   baseline phenotype", and §4.3's echo of the claim was narrowed the same way.
+5. **§2.3 calibration anchor.** Ref 1 is primarily an eye-drop study; the measurement the model
+   inverts comes from its systemic comparator arm. Said so, so a reader checking the title does
+   not think the anchor is a topical measurement.
+
+#### Refs 9 and 10 are uncited in the body — recorded, not hidden
+
+Neither has a citation site in `PAPER.md`. Both are cited in `REPORT.md` (ref 10 at §5.3, ref 9
+at the ANGPTL4 section around line 1049) in passages the condensation dropped. Rather than add
+new scientific claims to the paper to manufacture a citation site — outside this step's scope —
+both entries are kept and the **Note on reference use** states explicitly that they support
+report passages not reproduced here and are not cited in the body. **Step 3 should decide**
+whether the dropped pravastatin paragraph should come back (it is the closest structural
+analogue at the retinal barrier proper and would strengthen §3.3), which would give ref 10 a
+real citation site. Refs 15–18 are likewise uncited inline; they are cited collectively by the
+Methods and Data Availability prose, which is normal for database citations.
+
+#### Checks run
+
+- `grep -c "PMID" PAPER.md` → **14**, one per entry 1–14; the References section holds **18**
+  numbered entries (1–18 contiguous, verified), the other four being the database citations.
+  Every PMID is distinct and every one resolved to a real record; **zero unverified entries.**
+- No entry 1–14 lacks an author string.
+- Disclaimer: **gone.**
+- `pandoc PAPER.md -t html` parses with no warnings.
+- `git status --porcelain` → only `PAPER.md` modified. `REPORT.md` and the rest of the report
+  directory untouched; nothing under `src/` touched.
+
+#### What Step 2 needs to know
+
+- **Flagged, not changed:** `fgf21-concentration-bridge.md` §8 attributes n = 9,697 to both the
+  microvascular-disease and the glycaemic-progression results. The paper is now more precise
+  than its own source note. If Step 2's rule is "the source note wins", this is the one place to
+  override it — the primary abstracts are unambiguous.
+- Ref 8 (PMID 30716067) is a **global** knockout in rat and `Pparα−/−` mouse; §3.2's sentence
+  about it is correct, but it is cited for "photoreceptor and RPE phenotypes" in the old gloss
+  while the paper itself reports retinal neurons and mitochondrial efficiency. Step 2 may want
+  to check §3.2's wording against it.
+- §3.5's "PPARα outnumbers its obligate RXR partner by at least 6.4:1 in rods" still has no
+  in-paper support (C1) — untouched here, it is Step 3's.
+- Reference numbering is now stable; later steps can cite `[1]`–`[18]` without renumbering.

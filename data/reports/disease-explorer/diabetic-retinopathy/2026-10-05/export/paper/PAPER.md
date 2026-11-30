@@ -61,11 +61,11 @@ Margin is defined as free drug concentration divided by free EC₅₀ at a given
 
 Plasma exposure was drawn from FDA labels, with Cavg,ss derived as AUC(0–τ)/τ and Cmax reported as the best case. GFT1007 carries 3.2× the parent's exposure and was modelled as a fifth compound, equipotent with elafibranor. The model comprises 23 inputs and 200,000 Monte-Carlo draws. Because the EC₅₀ is corrected for assay serum binding (EC₅₀,free = EC₅₀,nominal × f~u,assay~), the free-fraction term appears on both sides and largely cancels. A 20-fold swing in pemafibrate's unmeasured plasma protein binding moves its margin only 2.3× [Mod].
 
-**Calibration anchor.** Huang et al. [1] dosed C57BL/6J mice with fenofibrate 2 mg/kg/day i.p. for 7 days and measured fenofibric acid by LC-MS 6 h after the last dose: 0.140 ± 0.044 ng/mg total protein in pooled vitreous/retina against 86.304 ± 22.780 ng/mg in plasma [M]. The unit is ng per mg of *total protein*, not of tissue; conversion as a per-tissue-mass figure overstates retinal concentration roughly tenfold (neural retina is ~10% protein), and a second header ambiguity admits a 60-fold misreading. The paper's own choroid:plasma ratio (8.469/1.726 = 4.9, matching its text) confirms the common-unit reading. Because the sample pools vitreous and retina, the inversion keeps the phases separate:
+**Calibration anchor.** In the systemic comparator arm of an eye-drop study, Huang et al. [1] dosed C57BL/6J mice with fenofibrate 2 mg/kg/day i.p. for 7 days and measured fenofibric acid by LC-MS 6 h after the last dose: 0.140 ± 0.044 ng/mg total protein in pooled vitreous/retina against 86.304 ± 22.780 ng/mg in plasma [M]. The unit is ng per mg of *total protein*, not of tissue; conversion as a per-tissue-mass figure overstates retinal concentration roughly tenfold (neural retina is ~10% protein), and a second header ambiguity admits a 60-fold misreading. The paper's own choroid:plasma ratio (8.469/1.726 = 4.9, matching its text) confirms the common-unit reading. Because the sample pools vitreous and retina, the inversion keeps the phases separate:
 
 C~u,retina~ = M × P / (V~vitreous~ + V~retina~ / f~u,retina~)
 
-**Independent calibration.** Kp,uu was computed from three human cataract-surgery datasets measuring aqueous humour and plasma in the same patients [11–14] using Kp,uu = (C~aqueous~/C~plasma,total~)/f~u,plasma~, since aqueous humour is effectively protein-free.
+**Independent calibration.** Kp,uu was computed from three human cataract-surgery datasets measuring aqueous humour and plasma in the same patients [11–13], with a fourth study of an anionic drug as a negative control [14], using Kp,uu = (C~aqueous~/C~plasma,total~)/f~u,plasma~, since aqueous humour is effectively protein-free.
 
 **Sensitivity.** Saltelli/Jansen Sobol indices on log₁₀(margin) were computed over 819,200 model evaluations per compound-compartment and aggregated by input block (potency, barrier, plasma exposure), so that a block with eighteen individually small contributions is not under-ranked.
 
@@ -116,9 +116,9 @@ Two inducible, cell-type-restricted *Ppara* deletions have been reported in mous
 | Compartment | Driver | Phenotype under diabetes | Source |
 |---|---|---|---|
 | Endothelium | *Vecad-CreERT2* | Declined ERG amplitude, decreased retinal thickness on OCT, increased vascular leakage; mitochondrial dysfunction and senescence | [2] |
-| Microglia | *Cx3Cr1-CreERT2* | Decreased ERG response, exacerbated pericyte loss, increased STING/TNFα; no baseline phenotype; gain-of-function arm protective | [3] |
+| Microglia | *Cx3Cr1-CreERT2* | Decreased ERG response, exacerbated pericyte loss, increased STING/TNFα; no baseline microgliosis; gain-of-function arm protective | [3] |
 
-Both models show no phenotype without diabetic stress, the signature of a mechanism that operates during early injury and hence of mild-to-moderate non-proliferative disease as the relevant stage [M].
+In neither model does the diabetic phenotype appear without diabetic stress; what is reported in the absence of diabetes is a developmental vascular-density deficit at postnatal day 17 in the endothelial model [2] and reduced retinal thickness, without microgliosis, in the microglial model [3]. The diabetes-dependence is the signature of a mechanism that operates during early injury and hence of mild-to-moderate non-proliferative disease as the relevant stage [M].
 
 ## 3.3 No available agent reaches the receptor
 
@@ -168,9 +168,9 @@ Reported retinal protection used PF-05231023 at 50–100 ng/mL, equivalent to 10
 
 1. Native FGF21 at ~10³–10⁴× endogenous exposure (5 mg/kg twice daily) had no effect on retinal neovascularisation in mouse oxygen-induced retinopathy, while the 28-h half-life conjugate was protective [4] [M].
 2. Human retina lacks the obligate co-receptor β-Klotho (KLB 0.0 nTPM, 9.2th percentile, vs 16.6 in liver); Müller glia and endothelium have abundant FGFR1 (214.4 and 116.7 nCPM) but KLB of 1.0 and 1.1 nCPM [M]. FGF21 itself is flat zero in every retinal cell type.
-3. The epidemiological sign is wrong. Higher plasma FGF21 predicted more microvascular disease (n = 9,697) [6], and a larger fenofibrate-induced FGF21 rise predicted faster glycaemic progression (HR 1.18, top tertile) [7] [M].
+3. The epidemiological sign is wrong. Both FIELD analyses drew on the same assay of plasma FGF21 in 9,697 participants: higher baseline FGF21 was associated with prevalent microvascular disease and predicted new microvascular disease over five years among the 6,465 free of it at baseline [6], and a larger fenofibrate-induced FGF21 rise predicted faster glycaemic progression (HR 1.18, top tertile) among the 2,584 participants on lifestyle-only glucose control [7] [M].
 
-The retinal biology of FGF21 is real but adiponectin-mediated: adiponectin deletion completely abolished FGF21's retinal protection in two models [4,5], and the retina is built to receive adiponectin (ADIPOR1 125.7 nTPM, 98th percentile). The fibrate-to-adiponectin step in humans is unquantified.
+The retinal biology of FGF21 is real but adiponectin-mediated: adiponectin deletion completely abolished FGF21's suppression of pathological neovascularisation in oxygen-induced retinopathy [4] and its promotion of physiological retinal vascularisation in a Phase I ROP model [5], and the retina is built to receive adiponectin (ADIPOR1 125.7 nTPM, 98th percentile). The fibrate-to-adiponectin step in humans is unquantified.
 
 ## 3.5 Local transactivation is excluded quantitatively
 
@@ -247,7 +247,7 @@ Pemafibrate is the most potent PPARα agonist yet the worst retinal drug, becaus
 
 ## 4.3 Staging, enrichment and the wrong-sign risk
 
-Supply-lowering is mechanically inoperative before the barrier leaks, as there is no extravasation to prevent [R]. The conditional knockouts show no baseline phenotype without diabetic stress. Together these indicate mild-to-moderate non-proliferative disease as the stage, the most robust conclusion in this work. Enrichment on existing hard exudate selects patients in whom a supply-lowering mechanism is weakest, because an established deposit is self-renewing and clearance-limited. Enrichment should therefore be on rate (elevated remnants despite statin; new or worsening lesions over a prior interval, excluding organised subfoveal plaque). Intraocular ANGPTL4 stratified by fibrate exposure has never been measured in any species (ten query strings searched [M]).
+Supply-lowering is mechanically inoperative before the barrier leaks, as there is no extravasation to prevent [R]. The conditional knockouts' diabetic phenotypes do not appear without diabetic stress. Together these indicate mild-to-moderate non-proliferative disease as the stage, the most robust conclusion in this work. Enrichment on existing hard exudate selects patients in whom a supply-lowering mechanism is weakest, because an established deposit is self-renewing and clearance-limited. Enrichment should therefore be on rate (elevated remnants despite statin; new or worsening lesions over a prior interval, excluding organised subfoveal plaque). Intraocular ANGPTL4 stratified by fibrate exposure has never been measured in any species (ten query strings searched [M]).
 
 ## 4.4 Experimental programme
 
@@ -298,23 +298,23 @@ Analysis code is in the project repository under `src/analysis/` (`ocular_exposu
 
 # References
 
-1. Huang et al. *Biology (Basel)* 2021;10(12):1328. PMID 34943243. (Fenofibrate ocular distribution in mouse; calibration anchor.)
-2. Endothelial-specific conditional *Ppara* deletion in diabetic mouse retina. *Am J Pathol* 2026;196(4):960–975. PMID 41485550.
-3. Microglia-specific conditional *Ppara* deletion in diabetic mouse retina. *Cells* 2022;11(23):3869. PMID 36497130.
-4. FGF21 (PF-05231023) in oxygen-induced retinopathy; adiponectin dependence. PMID 28199833.
-5. Adiponectin-dependent retinal protection by FGF21. PMID 36943533.
-6. Plasma FGF21 and microvascular disease (n = 9,697). PMID 26055067.
-7. Fenofibrate-induced FGF21 change and glycaemic progression (n = 9,697). PMID 28606915.
-8. Global *Ppara* knockout, photoreceptor and RPE phenotypes. *PLoS One* 2019;14(2):e0208399. PMID 30716067.
-9. Pemafibrate and ANGPTL4 mRNA in a human RPE cell line. PMID 39768065.
-10. Pravastatin transport at the rat blood–retinal barrier. PMID 26431714.
-11. Aciclovir aqueous humour penetration in humans. PMID 6696872.
-12. Levofloxacin aqueous humour penetration in humans. PMID 15917572.
-13. Pefloxacin aqueous humour penetration in humans (n = 38). PMID 1955654.
-14. Indometacin aqueous humour penetration in humans. PMID 6626018.
-15. CZ CELLxGENE Discover Census, LTS release 2025-11-08.
-16. EyeGEx, GEO GSE115828; GEO GSE160306.
-17. Human Protein Atlas (bulk and single-cell retina; antibodies HPA066941, CAB075701).
-18. ChEMBL targets CHEMBL239 (PPARA), CHEMBL3979 (PPARD), CHEMBL235 (PPARG).
+1. Huang L, Liang W, Zhou K, Wassel RA, Ridge ZD, Ma JX, Wang B. Therapeutic Effects of Fenofibrate Nano-Emulsion Eye Drops on Retinal Vascular Leakage and Neovascularization. *Biology (Basel)* 2021;10(12):1328. PMID 34943243.
+2. Xu L, Cheng R, Zhou K, Ma JX. Peroxisome Proliferator-Activated Receptor α Deficiency Induces Vascular Pathologies through Endothelial Senescence in Diabetic Retinopathy. *Am J Pathol* 2026;196(4):960–975. PMID 41485550.
+3. Yuan T, Dong L, Pearsall EA, Zhou K, Cheng R, Ma JX. The Protective Role of Microglial PPARα in Diabetic Retinal Neurodegeneration and Neurovascular Dysfunction. *Cells* 2022;11(23):3869. PMID 36497130.
+4. Fu Z, Gong Y, Liegl R, Wang Z, Liu CH, Meng SS, Burnim SB, Saba NJ, Fredrick TW, Morss PC, Hellstrom A, Talukdar S, Smith LE. FGF21 Administration Suppresses Retinal and Choroidal Neovascularization in Mice. *Cell Rep* 2017;18(7):1606–1613. PMID 28199833.
+5. Fu Z, Lundgren P, Pivodic A, Yagi H, Harman JC, Yang J, Ko M, Neilsen K, Talukdar S, Hellström A, Smith LEH. FGF21 via mitochondrial lipid oxidation promotes physiological vascularization in a mouse model of Phase I ROP. *Angiogenesis* 2023;26(3):409–421. PMID 36943533.
+6. Ong KL, Januszewski AS, O'Connell R, Buizen L, Jenkins AJ, Xu A, Sullivan DR, Barter PJ, Scott RS, Taskinen MR, Rye KA, Keech AC; FIELD study investigators. Relationship of fibroblast growth factor 21 with baseline and new on-study microvascular disease in the Fenofibrate Intervention and Event Lowering in Diabetes study. *Diabetologia* 2015;58(9):2035–2044. PMID 26055067.
+7. Ong KL, O'Connell R, Januszewski AS, Jenkins AJ, Xu A, Sullivan DR, Barter PJ, Scott RS, Taskinen MR, Waldman B, Colman PG, Best JD, Simes JR, Rye KA, Keech AC; FIELD study investigators. Baseline Circulating FGF21 Concentrations and Increase after Fenofibrate Treatment Predict More Rapid Glycemic Progression in Type 2 Diabetes: Results from the FIELD Study. *Clin Chem* 2017;63(7):1261–1270. PMID 28606915.
+8. Pearsall EA, Cheng R, Matsuzaki S, Zhou K, Ding L, Ahn B, Kinter M, Humphries KM, Quiambao AB, Farjo RA, Ma JX. Neuroprotective effects of PPARα in retinopathy of type 1 diabetes. *PLoS One* 2019;14(2):e0208399. PMID 30716067.
+9. Ohguro H, Nishikiori N, Sato T, Watanabe M, Higashide M, Furuhashi M. Pemafibrate Induces a Low Level of PPARα Agonist-Stimulated mRNA Expression of ANGPTL4 in ARPE19 Cell. *Bioengineering (Basel)* 2024;11(12):1247. PMID 39768065.
+10. Fujii S, Setoguchi C, Kawazu K, Hosoya K. Functional Characterization of Carrier-Mediated Transport of Pravastatin across the Blood-Retinal Barrier in Rats. *Drug Metab Dispos* 2015;43(12):1956–1959. PMID 26431714.
+11. Hung SO, Patterson A, Rees PJ. Pharmacokinetics of oral acyclovir (Zovirax) in the eye. *Br J Ophthalmol* 1984;68(3):192–195. PMID 6696872.
+12. Pea F, Ferrari E, Pavan F, Roman-Pognuz D, Bandello F, Furlanut M. Levofloxacin disposition over time in aqueous humor of patients undergoing cataract surgery. *Antimicrob Agents Chemother* 2005;49(6):2554–2557. PMID 15917572.
+13. Salvanet-Bouccara A, Montay G, Fisch A, Forestier F, Meziane D, Lafaix C, Prieur MB. [Diffusion of pefloxacin in the aqueous humor and crystalline lens after repeated oral administration in man]. *J Fr Ophtalmol* 1991;14(4):260–264. Article in French. PMID 1955654.
+14. Sanders DR, Goldstick B, Kraff C, Hutchins R, Bernstein MS, Evans MA. Aqueous penetration of oral and topical indomethacin in humans. *Arch Ophthalmol* 1983;101(10):1614–1616. PMID 6626018.
+15. CZ CELLxGENE Discover Census, LTS release 2025-11-08. Chan Zuckerberg Initiative. Queried through the `cellxgene-census` Python API on 2026-11-09. <https://chanzuckerberg.github.io/cellxgene-census/>
+16. NCBI Gene Expression Omnibus accession GSE115828 (EyeGEx bulk human retina, 523 donors) and accession GSE160306 (bulk human macula and periphery, 79 samples from 43 donors, graded diabetic status). Retrieved 2026-11-09. <https://www.ncbi.nlm.nih.gov/geo/>
+17. Human Protein Atlas, version 25.1 (released 2026-05-25; the version current at retrieval on 2026-11-09, as version 26.0 was released 2026-11-11). Bulk retina from `rna_tissue_consensus`, single-cell from `rna_single_cell_type`, antibody records HPA066941 and CAB075701; the immunohistochemistry table `normal_tissue` was retrieved from the archived version 23 path, the last release to publish it. <https://www.proteinatlas.org/>
+18. ChEMBL 37 (released 2026-05-01; the release current at retrieval on 2026-11-09, per the ChEMBL status endpoint), European Molecular Biology Laboratory–European Bioinformatics Institute. Targets CHEMBL239 (PPARA), CHEMBL3979 (PPARD), CHEMBL235 (PPARG), queried through the ChEMBL web services. <https://www.ebi.ac.uk/chembl/>
 
-*Reference titles for entries 1–14 are descriptive summaries inferred from how each source is used in the underlying report; verify against PubMed before submission.*
+**Note on reference use.** This note describes what each source is used for; it is not part of any citation above. [1] is the ocular calibration anchor (Section 2.3). [11]–[13] are the aqueous-humour calibration set and [14] its anionic negative control (Sections 2.3 and 3.3). [2], [3] and [8] are the mouse genetic evidence (Section 3.2). [4]–[7] carry the FGF21 relay (Section 3.4). [9] (pemafibrate and ANGPTL4 mRNA in the human RPE line ARPE19) and [10] (pravastatin transport at the rat blood–retinal barrier) support passages of the underlying report that this condensation does not reproduce, and are not cited in the body above; they are retained as the nearest adjacent published evidence for the ANGPTL4 biomarker argument (Sections 3.5 and 4.3) and for the anionic-efflux argument (Section 3.3) respectively. Entries 1–14 were resolved against Europe PMC and NCBI E-utilities on 2026-11-29; the database versions in 15–18 are stated as retrieved.
