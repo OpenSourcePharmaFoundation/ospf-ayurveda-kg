@@ -32,8 +32,10 @@ enough; no vector database is needed.
 
 **Scope: `sentence-transformers` encoders only.** An Ollama-served embedding model keeps
 its weights in the Ollama server, outside the gate's process group, so every query-time
-call would need its own measurement and unload. That belongs to `llm-model-bakeoff`; here
-Ollama is only checked to be idle (`ollama ps` empty, else `ollama stop <model>`, C20.3).
+call would need its own measurement and unload. It is deferred: it needs an embed entry point
+in `local-llm/runtime/client.py`, and `llm-model-bakeoff` records it as an open item without
+building it. Here Ollama is only checked to be idle (`ollama ps` empty, else
+`ollama stop <model>`, C20.3).
 
 Set `DATE=$(date +%F)` once at the start and use it for every `<date>` below.
 

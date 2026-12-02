@@ -964,3 +964,107 @@ has been fixed; the main fixes:
   tell the user to decide rather than editing `.gitignore`.
 
 No gated job, model, install or download was run in this step.
+
+## Status — 2026-12-02 — step 3: model building and evaluation
+
+**Delivered**
+- `.claude/skills/llm-model-bakeoff/SKILL.md` (380 lines, `+web`), `.claude/skills/llm-finetune/SKILL.md`
+  (366, `+web`), `.claude/skills/llm-eval/SKILL.md` (357). All three lint clean:
+  `python3 scripts/check_llm_skills.py --only llm-model-bakeoff,llm-finetune,llm-eval` → 0 errors,
+  0 warnings. The whole set (six `llm-*` skills) also lints clean. The linter was not changed.
+- **Concurrent commits during this step.** Another actor working in this checkout committed
+  my first drafts as `675efdc` (bake-off) and `baa8e2e` (fine-tune). It briefly checked out
+  `main` and fast-forwarded it to `675efdc`, then returned to `local-llm-subproject`. This step's
+  commit carries the post-cold-read versions of both on top of those commits. `main` now
+  contains the bake-off draft; whether that was intended is for the owner to decide.
+
+**Memory discipline as written**
+- Every model-loading or training command is a one-line gate command with `--class g`,
+  `--need-gb`, `--timeout` and `--admit-timeout`. Ollama jobs add `--also-measure ollama` and
+  `--on-exit "ollama stop <tag>"`. Each skill probes before its first gated job and ends with
+  `status` free, `ollama ps` empty and `pgrep` clean. Every candidate or configuration is
+  checked against its projection *before* submission. A refusal or kill leads to one
+  measured re-declaration or to a report, never a retry loop.
+- Bake-off: "does not fit this machine" is a recorded status, and peak GB is a scored column.
+  With about 9 GB available, the skill tells its reader to expect the first 7–8B synthesis
+  candidate to stop at the projection check.
+- Fine-tune: c0 is batch 1, p90 length, 4 layers, run only to measure. Each later config
+  raises one dimension, and its projection is `w + (p0 − w) × r + 0.5`. 7–8B needs ≥ 14 GB
+  available; every export step must be ≤ 12 GB.
+- Eval: G jobs run in dependency order (router before link). An encoder and a language model
+  are never loaded together. The end-to-end job declares the largest model, not the sum, and a
+  peak near the sum is reported as a pipeline C20 defect.
+
+**Cold-read tests.** Three fresh agents ran in parallel, one per skill, and every finding was
+fixed. The main ones:
+- Bake-off:
+  - Order was wrong: test now runs after the Wave 3 analysts and judge, once, for the winner.
+  - The skill no longer edits `runtime/client.py`; it states what it needs from the client and
+    stops if the client lacks it.
+  - A footprint kill's logged peak is a lower bound (it was cut off at `--max-gb`), so the one
+    re-run declares `--max-gb` + 1.
+  - Timeout is now distinct from a memory failure.
+  - The `gold_to_router` rule is spelled out; strategies get a field whitelist.
+  - Gene matching is case-sensitive as stored, since 1,724 gene names are not all-caps.
+  - Number checks are separated from the Phase E entity rate.
+  - The few-shot author no longer reads gold text; the reviewer runs the similarity check.
+  - `collect.py` builds the cross-model dev table; the keyword baseline runs on dev too.
+- Fine-tune:
+  - Formatting now runs before the data reviewer.
+  - One formatted directory per sequence length (p90, p99), so long examples are dropped,
+    never truncated.
+  - Every export step must fit ≤ 12 GB, or the route is null and nothing is registered.
+  - The memory cap and projections are written by the orchestrator after c0.
+  - c0's peak is the largest of three readings (gate, trainer, probe drop), and training jobs
+    use `--swap-growth-gb 1`, because the gate's `ps` RSS may not see Metal allocations.
+  - An Ollama dev check catches quality lost in export.
+  - Test output is scored.
+  - The synthesis base is the best ≤ 8B bake-off candidate.
+- Eval:
+  - One file per phase or stage (`R/<tier>/<phase>.json`) instead of one per tier.
+  - Exact thresholds for B, D and G; G is `not decidable` when PPR-only is already at 1.0.
+  - The split ruling (below).
+  - Class C jobs also run under the C16 environment, so `local_only` can be true.
+  - Runners run their C jobs serially (at most three concurrent).
+  - A Wave 2 adapter reviewer was added.
+  - Previous runs are found through `summary.json`.
+  - `duration_s`, the gate's real key, is used.
+
+**Assumptions recorded**
+- **Split ruling (eval).** Tier 1 is decided on test only. Phase E is "zero on all 20" (plan
+  §10), with test-only reported beside it, because the bake-off selected on the dev fixtures.
+  Pruning, ranking and end-to-end use every item unless a builder's card says it tuned on dev.
+- **Ollama-served embedding models** stay deferred in both `llm-model-bakeoff` and
+  `llm-embedding-index`: they need an embed entry point in the runtime client. I fixed
+  `llm-embedding-index`, which said they "belong to `llm-model-bakeoff`" and so contradicted
+  the bake-off's scope. That is the only edit to an earlier skill. No skill contradicting the
+  conventions doc was found; every gate command in all six skills carries `--timeout`.
+- Bake-off outputs go to `local-llm/data/eval/<date>-bakeoff-<role>/`. Fine-tune formatted data
+  goes to `local-llm/data/datasets/<task>/<dsdate>/mlx/L<n>/`, and runs to
+  `local-llm/data/models/<task>/<date>-<cfg>/` (git-ignored). Eval adapters go to
+  `local-llm/eval/tiers/`. The registry key other skills read for a role's measured memory is
+  `peak_gb`.
+- `local-llm/bakeoff/schemas.py` uses stdlib dataclasses rather than pydantic (C6), so the dry
+  run works with the system `python3`.
+
+**For later steps**
+- **Step 1 (`llm-runtime-setup`, still unwritten).** `local-llm/runtime/client.py` must accept
+  chat `messages`, a per-call `model=` override, per-call `options` (`num_ctx`, `temperature`,
+  `num_predict`), and return prompt and completion token counts and a `repaired` flag. The
+  bake-off, fine-tune test and eval all depend on this. The skill should also record the
+  Ollama server start method where `/llm-model-bakeoff` can find it.
+- **Step 4/5 builders.** `llm-eval` expects these, and notes their absence as an open issue for
+  the builder rather than failing:
+  - each slice exposes an evaluation entry point, and its peaks are logged under a name prefix
+    (`intake-`, `subgraph-`, `analysis-`)
+  - the subgraph evaluator takes a `--device cpu` option
+  - the ranker's model card lists the masked edges
+  - `verify.py` matches `local-llm/bakeoff/score_synthesis.py`'s `closed_world()`
+  - `cli.py` has a session-directory option
+  - `router.py` and `linker.py` can run as separate stages.
+- **Step 6 (`llm-build`).** Dependencies:
+  - bake-off ← runtime-setup + gold-sets
+  - fine-tune ← bake-off (`meets_exit: false`) + distill
+  - eval ← gold-sets + at least one built tier + the registry.
+
+No gated job, model, install or download was run in this step.
