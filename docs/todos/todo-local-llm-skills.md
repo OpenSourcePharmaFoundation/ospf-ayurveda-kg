@@ -1068,3 +1068,26 @@ fixed. The main ones:
   - eval ← gold-sets + at least one built tier + the registry.
 
 No gated job, model, install or download was run in this step.
+
+## Status — 2026-12-02 — coordinator note: run order changed
+
+Written by the session supervising the chain, not by a step.
+
+- **Step 1 did not finish.** Its two sessions stopped after writing the conventions doc,
+  the compute gate and the linter, and before writing `llm-readiness`,
+  `llm-runtime-setup` and `llm-offload-audit`. The runner recorded it as complete because
+  the session had gone idle.
+- **Step 4 did not start writing.** Its session ended about three minutes in, after a
+  safety classifier withheld one of its responses. Nothing was written or committed. The
+  runner recorded it as complete for the same reason.
+- **Step 5 was stopped on purpose** a few minutes in, because it builds on step 4.
+- Steps 2 and 3 finished and are committed (six skills).
+- **The compute gate was checked here:** `python3 local-llm/tools/compute_lock.py selftest`
+  passed all 17 checks in 19 s on 2026-12-02; `probe` reported 15.4 GB available, pressure
+  normal, 9.7 GB swap used.
+- The remaining work runs from `docs/prompts/local-llm-skills-remaining-2026-12-02-prompt.md`
+  in dependency order: step 1's three skills, then steps 4, 5, 6, 7.
+- The owner committed two things alongside this work: `aa989cc` (repo-root `README.md`)
+  and `2a97387` (the first chain prompt). Assumption 5 about an uncommitted `README.md` no
+  longer applies; the rule "do not touch the repo-root `README.md`" stands.
+
