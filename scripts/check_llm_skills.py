@@ -13,6 +13,14 @@ skill contract in docs/todos/todo-local-llm-skills.md, Design §2:
   - every llm-* skill name mentioned is one of the sixteen expected names
   - length is 120-450 lines (warning only)
 
+Memory rules (convention C20):
+  - every line containing `compute_lock.py run` also contains `--need-gb` and `--class`
+  - a skill that mentions `ollama` anywhere also mentions `ollama stop` or `--on-exit`
+  - every skill cites `C20`
+  - no fenced code block runs `ollama run`, `ollama serve`, `mlx_lm` or a training script
+    (`train*.py`) unless that block also contains `compute_lock.py` (`ollama ps`, `stop`,
+    `list`, `show`, `pull` and `--help` lines are allowed)
+
 A token counts as a skill reference only when written `/llm-<name>` or `` `llm-<name>` ``,
 so `local-llm-subproject`, `local-llm/` and `local-llm-implementation-plan.md` are never
 mistaken for skill names.
@@ -86,6 +94,32 @@ MIN_LINES, MAX_LINES = 120, 450
 _NAME = r"llm-[a-z0-9]+(?:-[a-z0-9]+)*"
 SLASH_REF = re.compile(rf"(?<=/)(?<!local-)({_NAME})(?![\w-])")
 BACKTICK_REF = re.compile(rf"(?<=`)(?<!local-)({_NAME})(?=`)")
+
+
+# Commands that load a model or train, and so must run through the compute gate (C4, C20).
+HEAVY_CMD = re.compile(
+    r"\bollama\s+(?:run|serve)\b|\bmlx_lm\b|\btrain[\w-]*\.py\b", re.IGNORECASE
+)
+
+
+def bare_heavy_commands(lines: list[str]) -> list[tuple[int, str]]:
+    """(line number, line) of heavy commands in fenced blocks that lack a gate command."""
+    out: list[tuple[int, str]] = []
+    block: list[tuple[int, str]] = []
+    fenced = False
+    for i, line in enumerate(lines, start=1):
+        if line.lstrip().startswith("```"):
+            if fenced:
+                if not any("compute_lock.py" in ln for _, ln in block):
+                    for n, ln in block:
+                        if HEAVY_CMD.search(ln) and "--help" not in ln:
+                            out.append((n, ln.strip()))
+                block = []
+            fenced = not fenced
+            continue
+        if fenced:
+            block.append((i, line))
+    return out
 
 
 def skill_refs(text: str) -> set[str]:
@@ -199,6 +233,21 @@ def check_skill(name: str, path: Path) -> list[tuple[str, str]]:
     for ref in sorted(skill_refs(text) - set(EXPECTED_SKILLS)):
         err(f"mentions unknown skill '{ref}'")
 
+    # Memory rules (C20).
+    for n, line in enumerate(lines, start=1):
+        if "compute_lock.py run" in line and not (
+            "--need-gb" in line and "--class" in line
+        ):
+            err(f"line {n}: 'compute_lock.py run' without --need-gb and --class on the line")
+    if re.search(r"\bollama\b", text, re.IGNORECASE) and not (
+        "ollama stop" in text or "--on-exit" in text
+    ):
+        err("mentions ollama but never 'ollama stop' or --on-exit (C20.3)")
+    if "C20" not in text:
+        err("does not cite C20 (memory safety)")
+    for n, line in bare_heavy_commands(lines):
+        err(f"line {n}: model-loading or training command outside a gate block: {line[:80]}")
+
     if not MIN_LINES <= len(lines) <= MAX_LINES:
         warn(f"{len(lines)} lines (expected {MIN_LINES}-{MAX_LINES})")
 
@@ -226,6 +275,19 @@ def selftest() -> int:
         if got != want:
             bad += 1
             print(f"selftest FAIL: {text!r}: got {sorted(got)}, want {sorted(want)}")
+    heavy_cases = [
+        (["```bash", "ollama run qwen2.5:3b 'hi'", "```"], 1),
+        (["```bash", "ollama ps", "ollama stop x", "ollama pull x", "```"], 0),
+        (["```", "python3 local-llm/tools/compute_lock.py run --name t --class g \\", "  --need-gb 3 -- ollama run x", "```"], 0),
+        (["```", "./venv/bin/python local-llm/gnn/train_relevance.py --help", "```"], 0),
+        (["```", "./venv/bin/python local-llm/gnn/train_relevance.py", "```"], 1),
+        (["ollama run x outside a fence is prose"], 0),
+    ]
+    for block, want in heavy_cases:
+        got = len(bare_heavy_commands(block))
+        if got != want:
+            bad += 1
+            print(f"selftest FAIL: heavy-command check on {block!r}: got {got}, want {want}")
     print("selftest: ok" if not bad else f"selftest: {bad} failure(s)")
     return 1 if bad else 0
 

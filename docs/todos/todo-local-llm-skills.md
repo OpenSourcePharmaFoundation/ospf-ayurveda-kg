@@ -888,3 +888,79 @@ user should run.
 ---
 
 ## Status
+
+## Status — 2026-12-02 — step 2: data and evaluation assets
+
+**Delivered**
+- `.claude/skills/llm-gold-sets/SKILL.md` (331 lines), `.claude/skills/llm-distill-dataset/SKILL.md`
+  (324), `.claude/skills/llm-embedding-index/SKILL.md` (322, `+web`). All three lint clean:
+  `python3 scripts/check_llm_skills.py --only llm-gold-sets,llm-distill-dataset,llm-embedding-index`
+  → 0 errors, 0 warnings.
+
+**Found at start: step 1 had not finished.** Both step-1 sessions had stopped, and no `llm-*`
+skill existed. While this step ran, the owner committed the foundation files as step 1 had left
+them: `52923be` (conventions doc, `compute_lock.py`, `.gitignore` with `.locks/` but not
+`runtime/`) and `ebfe1ba` (linter). The committed conventions doc and linter predate the
+memory-safety revision: C3/C4 describe a plain lock, there is no C20, and the linter has none of
+the Design §4 memory rules. This step's skills cite C20, and their cold-readers need it, so this
+step brings both up to the plan:
+- `local-llm/docs/agent-build-conventions.md`: C3 rewritten (≤ 6 agents per wave; C jobs gated);
+  C4 rewritten as the compute gate; C13 rewritten as a measured budget; C20 added verbatim in
+  substance from Design §1; a `data/runtime/` row added to C11; the gate command added to the
+  quick reference. Now 360 lines, 10 over the 200–350 target.
+- `scripts/check_llm_skills.py`: the four memory rules added. These are `compute_lock.py run` lines
+  carrying `--need-gb` and `--class`; `ollama` ⇒ `ollama stop`/`--on-exit`; the file cites C20; no
+  `ollama run|serve`, `mlx_lm` or `train*.py` in a fenced block without `compute_lock.py`.
+  Self-test cases added (`--selftest` passes). Re-run over every `llm-*` skill present (only these
+  three exist): clean. `black` is not installed, so the file was not reformatted.
+- **Left for step 1 to finish** (not touched here): `local-llm/tools/compute_lock.py` (its
+  self-test was not run in this step), the missing `runtime/` line in `local-llm/data/.gitignore`,
+  and the skills `llm-readiness`, `llm-runtime-setup`, `llm-offload-audit`. The chain should re-run
+  step 1 before step 6's `--expect-all`.
+
+**Cold-read tests.** Three fresh agents ran in parallel, one per skill. Everything they reported
+has been fixed; the main fixes:
+- Shared helper `local-llm/eval/gold/goldlib.py`, created by llm-gold-sets in Wave 0. One
+  normalisation, `text_sha1`, `bucket`, `split_key`, `norm_pmid` and `is_forbidden` for all
+  three skills, so gold hashes, splits and the forbidden-path test cannot drift. The gold split
+  key skips context entities (`Disease/Oral mucositis` and its alias nodes); otherwise one
+  disease would pull every item into one split.
+- Real OM label surface found and handled. 40 ChEMBL drugs carry mucositis/stomatitis
+  labels in `chembl_approved_drugs.csv`, and `CsvSource` links 9 Indication/Therapeutic_Area
+  alias nodes to the OM Disease. The ranking gold now holds out all of them and lists the edges to
+  mask, with a `chembl_label` source flagged as noisy.
+- `RETIRED.jsonl` keeps retired gold (with `text_sha1`) excluded after a manifest rebuild.
+- Distill: an explicit validator → split hand-off (`validated.jsonl`, and `drops.jsonl` holding
+  no text), plus a `--recheck` of the final files. The diabetic-retinopathy run is dropped from
+  the distill allowlist entirely, because an `agents/*.md` glob would match a held-out file.
+  Every report file that holds a final ranking is excluded (those are the end-to-end gold
+  references). `rubric_explain` now explains code-computed scores rather than learning to score
+  (C2). `RouterOutput` and the system texts are moved inside the frozen contract.
+- Embedding: the encoder winner is chosen on the gold **dev** split, and test runs once. Ollama
+  encoders are out of scope, because their memory sits in the server outside the gate. The
+  refusal handling is now real: `--admit-timeout`, and no re-submitting the same `--need-gb`.
+  The name-index joins are specified, and imports are lazy so the fuzzy baseline never loads
+  torch.
+
+**Assumptions recorded**
+- Builders' first runs go through the gate as class C (`--need-gb 1`) rather than bare. This
+  gives every script a watchdog and a measured peak.
+- The OM end-to-end reference is the "Final Integrated Ranking" in
+  `data/reports/drug-discovery-pipeline/2026-06-15/2026-06-15_debate_raw_transcripts.md`; there is
+  no archived OM disease-explorer run. C. difficile and diabetic retinopathy are not graph diseases,
+  so those items carry `runnable_now: false`.
+- Name index output is `local-llm/data/embeddings/name_index.jsonl`, not the plan's
+  `data/processed/node_name_index.parquet` (outputs live under `local-llm/data/`; Parquet is not stdlib).
+
+**For later steps**
+- Step 4 `llm-intake-builder`: `router.py` must emit `RouterOutput` (defined in llm-distill-dataset's
+  contract: QueryPlan without node keys); `baseline_rules.py` should wrap
+  `local-llm/eval/baselines/keyword_router.py`; linker stage 3 reads the `embedding` registry entry.
+- Step 4 `llm-analysis-builder`: the ranker must honour `MANIFEST.json` `held_out_entities` and the
+  ranking gold's `mask_edges`; `classical_ml/schemas.py` must accept the gold `AnalysisResult` shape.
+- Step 3 `llm-model-bakeoff`/`llm-finetune`: select on gold `dev`, report on `test`; Ollama-served
+  embedding models were deferred to the bake-off.
+- `local-llm/data/datasets/`, `embeddings/`, `eval/` and `runtime/` are not git-ignored; the skills
+  tell the user to decide rather than editing `.gitignore`.
+
+No gated job, model, install or download was run in this step.

@@ -3,7 +3,7 @@
 _Created 2026-12-02 · source: `docs/todos/todo-local-llm-skills.md`, Design §1_
 
 Every `.claude/skills/llm-*/SKILL.md` tells its reader to read this file first. The rules
-are numbered **C1–C19** so a skill can cite them ("owned files per C5") instead of
+are numbered **C1–C20** so a skill can cite them ("owned files per C5") instead of
 repeating them. If a skill and this file disagree, this file wins and the skill is the
 thing to fix.
 
@@ -53,33 +53,48 @@ Every unit of work in a skill is labelled with one class:
 
 | Class | What | Concurrency |
 |---|---|---|
-| **A — agent-parallel** | Reading, writing code/docs/datasets, reviewing | Fan out freely; launch all agents of a wave in **one message** so they run concurrently. Practical ceiling ~8 per wave. |
-| **C — CPU-parallel** | scikit-learn training, feature builds, PPR, unit tests, RDKit | Up to 4 at once (4 performance cores on the M5). |
-| **G — GPU-serial** | Anything that loads a model into unified memory: Ollama inference, MLX fine-tuning, GNN training on MPS, embedding encoding | **One at a time, machine-wide**, through the compute lock (C4). |
+| **A — agent-parallel** | Reading, writing code/docs/datasets, reviewing | Launch all agents of a wave in **one message** so they run concurrently. At most **6 per wave**. Agents cost little memory themselves; the commands they run are what count, and those fall under C or G. |
+| **C — CPU-parallel** | scikit-learn training, feature builds, PPR, RDKit, anything that holds more than ~1 GB without loading a language model | Through the compute gate (C4) with `--class c --need-gb N`. At most 3 at once **and** only while their declared sizes fit the measured budget. Quick unit tests and scripts under ~1 GB may run bare. |
+| **G — GPU-serial** | Anything that loads a model into unified memory: Ollama inference, MLX fine-tuning, GNN training, embedding encoding | Through the compute gate with `--class g --need-gb N`. **One at a time, machine-wide**, and only when measured free memory covers it. |
 
 A wave is a set of agents launched together. Wave N+1 starts only when every agent of wave
 N has returned (or been abandoned with the reason recorded).
 
-## C4. The compute lock
+## C4. The compute gate
 
-G-class commands are run as:
+Every C- and G-class command is run as:
 
 ```bash
-python3 local-llm/tools/compute_lock.py run --name <job> -- <command…>
+python3 local-llm/tools/compute_lock.py run --name <job> --class <g|c> --need-gb <N> --timeout <s> [--on-exit "<cleanup>"] -- <command…>
 # e.g.
-python3 local-llm/tools/compute_lock.py run --name gnn-relevance-train -- \
-    ./venv/bin/python local-llm/gnn/train_relevance.py --epochs 200
+python3 local-llm/tools/compute_lock.py run --name gnn-relevance-train --class g --need-gb 3 --timeout 3600 -- ./venv/bin/python local-llm/gnn/train_relevance.py --epochs 200
 ```
 
-The wrapper blocks until the lock is free, so concurrent sessions and agents queue instead
-of exhausting unified memory. `--timeout <seconds>` gives up waiting (exit 75) instead of
-blocking forever. `python3 local-llm/tools/compute_lock.py status` shows who holds it.
+The gate (`local-llm/tools/compute_lock.py`, stdlib only, runs with the system `python3`)
+does four things a plain lock does not:
 
-Agents may *prepare* G-class commands and either run them through the wrapper or hand them
-back in `g_jobs_requested` (C9) for the orchestrator to run. **Nothing G-class is ever run
-bare**, including a "quick" one-prompt `ollama run` smoke test.
+1. **Admission** — it starts the job only when the class rule holds (no other `g` job for
+   a `g` job; at most 3 `c` jobs), `--need-gb` ≤ 12 and the declared total of running
+   jobs plus this one ≤ 16, *measured* available memory covers `--need-gb` + 2 GB headroom,
+   and pressure is not critical. Otherwise it waits, re-checking every 10 s; after
+   `--admit-timeout` (default 900 s) it **refuses** with exit **75** and never starts the
+   command.
+2. **Watchdog** — every 2 s it measures the job's process group (plus processes named by
+   `--also-measure`, e.g. `ollama`, whose runner holds the model) and kills the group with
+   exit **99** if the footprint passes `--max-gb` (default need × 1.25), pressure is
+   critical on 3 polls, swap grows more than `--swap-growth-gb` (default 2), available
+   memory stays under 1 GB, or `--timeout` passes.
+3. **Cleanup** — it always runs `--on-exit` (e.g. `ollama stop <model>`), because an
+   Ollama model's memory lives in the server, not in the client the gate launched.
+4. **Measurement** — it appends each job's peak footprint, minimum available memory, swap
+   delta and exit reason to `local-llm/data/runtime/memory_log.jsonl`, so the next
+   `--need-gb` is a measurement, not a guess.
 
-The lock tool is stdlib-only and runs with the system `python3`; it does not need the venv.
+`python3 local-llm/tools/compute_lock.py probe` prints the memory state as JSON;
+`… status` lists running gated jobs or prints `free`. Agents may *prepare* gated commands
+and either run them through the gate or hand them back in `g_jobs_requested` (C9) for the
+orchestrator. **Nothing C- or G-class is ever run bare**, including a "quick" one-prompt
+`ollama run` smoke test, and there is no flag that skips admission.
 
 ## C5. One working tree, disjoint ownership
 
@@ -174,7 +189,8 @@ Created as needed; all paths are under `local-llm/`. Code is run by path from th
 | `data/eval/<date>-<label>/` | Evaluation runs and `summary.md` |
 | `data/readiness/<date>.json` | Readiness snapshots |
 | `data/sessions/<id>/` | Pipeline session artefacts |
-| `data/.locks/` | Compute lock (git-ignored) |
+| `data/runtime/` | `memory_log.jsonl` (one line per gated job, written by the gate), `calls.jsonl` (runtime client log) — git-ignored |
+| `data/.locks/` | Compute gate ledger (git-ignored) |
 
 Note: network plan §3–§7 still names `src/intake/`, `src/subgraph/` etc.; the 2026-09-14
 decision in plan §11 moved them under `local-llm/`. Use the `local-llm/` paths. The one
@@ -197,19 +213,22 @@ Below the table, an append-only log: every skill appends a dated entry when it f
 (`### 2026-12-03 — llm-readiness` + 3–6 lines). `llm-readiness` and `llm-build` read it.
 Only the orchestrating session edits it (C5).
 
-## C13. Memory budget
+## C13. Memory budget — measured, never assumed
 
 The machine (measured 2026-12-02): Apple M5, 10 cores (4 performance), **24 GB unified
-memory**, ~680 GB free disk. **Re-measure before relying on it**
-(`sysctl -n hw.memsize hw.perflevel0.physicalcpu`, `df -h .`).
+memory**, ~680 GB free disk. But the usable figure is whatever
+`python3 local-llm/tools/compute_lock.py probe` reports **now**: on 2026-12-02, before any
+model was loaded, pressure was already "warning", 9.2 GB of swap was in use and only about
+9 GB was free. "24 GB minus a reserve" is not a budget.
 
-- Leave ≥ 8 GB for macOS, Neo4j and Python → ~16 GB for models.
-- Rough 4-bit sizes: 3–4B model 2–3 GB; 7–8B 5–6 GB; 12–14B 8–10 GB; sentence encoder
-  < 1 GB.
-- LoRA fine-tuning: 3–4B comfortable; 7–8B feasible at 4-bit with a small batch; 12B+ not
-  advised.
-- **Never hold two synthesis-size models at once.** An intake model (≤ 3 GB) may stay
-  loaded beside one synthesis model.
+- First `--need-gb` estimates, to be replaced by `memory_log.jsonl` measurements as soon
+  as they exist: 4-bit 3–4B model 3 GB; 7–8B 6–7 GB; 12–14B 10–11 GB; sentence encoder
+  1–2 GB; add 1–2 GB for a long context.
+- Hard ceilings: **no single job above 12 GB; declared total of all running jobs never
+  above 16 GB; one language model in memory at a time.**
+- If the probe shows less available memory than a job needs, the answer is a smaller
+  model, a smaller context, or closing other applications (ask the user) — never "try it
+  and see".
 
 ## C14. Ask before changing the machine
 
@@ -271,6 +290,59 @@ negatives are trivially separable.
 Skills do not commit. They end by listing the files ready to stage; the user commits with
 `/commit`.
 
+## C20. Memory safety — memory use must not snowball
+
+macOS does not kill a process that over-allocates; it compresses and swaps until the
+machine stops responding. The owner's requirement is explicit: memory use must not
+snowball and consume the machine. Every skill follows these rules, and its Serial Compute
+section shows how:
+
+1. **Probe first.** Before the first gated job of a session run
+   `python3 local-llm/tools/compute_lock.py probe`; record available GB, pressure level
+   and swap used. If pressure is *critical*, or available memory is below the smallest
+   job's need, stop and tell the user what is holding memory (the probe lists the largest
+   processes).
+2. **Every heavy job declares its size** with `--need-gb` and goes through the gate (C4).
+   A refusal (exit 75) or kill (exit 99) is a result to act on, not an obstacle: reduce
+   the model, quantisation, context length or batch size, or report. **Never loop
+   retrying the same job, and never run it bare instead.**
+3. **One model resident at a time.** The Ollama server is configured for a single loaded
+   model and a single request at a time, with a short keep-alive (expected:
+   `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_KEEP_ALIVE` of 30 s or
+   less — confirm the names against current Ollama docs, C15). Between models in a batch,
+   and at the end of every job, unload explicitly (`ollama stop <model>` as the gate's
+   `--on-exit`) and confirm `ollama ps` is empty. The intake and synthesis models are not
+   held together unless their measured peaks sum to under the measured budget.
+4. **Cap the context.** Set `num_ctx` explicitly on every call (start: 4096 for intake,
+   8192 for synthesis) and raise it only with a measured peak that fits.
+5. **Climb, do not leap.** Bake-offs, encoders and fine-tunes run the smallest candidate
+   or configuration first, read its measured peak from `memory_log.jsonl`, and move up
+   only if the next size is projected to fit. Fine-tuning starts at batch size 1, a short
+   maximum sequence length and few adapted layers; a 7–8B fine-tune is attempted only when
+   the probe shows at least 14 GB available; nothing larger is fine-tuned.
+6. **Streaming data discipline.** Read JSONL line by line; encode embeddings in fixed
+   batches and write them out incrementally; score candidate pairs in batches and never
+   build a dense all-pairs matrix; load CSVs with only the columns needed.
+7. **Bound the workers.** A C-class job caps its own parallelism (`n_jobs` ≤ 2, BLAS/OMP
+   threads ≤ 4): process-pool workers each copy the data. For PyTorch on MPS cap the
+   allocator (expected: `PYTORCH_MPS_HIGH_WATERMARK_RATIO`; confirm, C15) or use the CPU —
+   this graph is small enough.
+8. **Agents do not start servers.** Only the orchestrating session starts or stops Ollama,
+   Neo4j or a dev server. Neo4j's heap and page cache count against the budget; prefer the
+   CSV mirror and NetworkX when a live database is not needed, and ask the user before
+   stopping Neo4j to make room.
+9. **Leave nothing behind.** A skill ends by showing `compute_lock.py status` prints
+   `free`, `ollama ps` (if Ollama is installed) lists no model, and no stray trainer or
+   encoder process remains (`pgrep -fl 'local-llm/'`). A killed or timed-out job is cleaned
+   up by the gate's process-group kill and `--on-exit` hook; the skill verifies it.
+10. **Every gated job has a timeout** (`--timeout`), so a hung job cannot hold memory
+    indefinitely.
+11. **Record what happened.** Each skill's status-ledger entry (C12) includes the peak
+    memory of its largest job and any refusal or kill by the gate.
+
+A skill with no heavy work says so in its Serial Compute section ("None — this skill runs
+no gated jobs") and still cites C20, because the rules also govern what its agents may run.
+
 ---
 
 ## Quick reference for skill authors
@@ -283,4 +355,6 @@ Skills do not commit. They end by listing the files ready to stage; the user com
   `llm-finetune`, `llm-eval`, `llm-intake-builder`, `llm-subgraph-builder`,
   `llm-analysis-builder`, `llm-synthesis-builder`, `llm-pipeline-builder`,
   `llm-expert-port`, `llm-build`.
+- Gate command, one line, every C/G job:
+  `python3 local-llm/tools/compute_lock.py run --name <job> --class <g|c> --need-gb <N> --timeout <s> [--on-exit "ollama stop <model>"] -- <command…>`
 - A wave plan row: `| 1 | linker | write linker.py | local-llm/intake/linker.py | A | Wave 0 |`.
