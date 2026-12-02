@@ -1,0 +1,137 @@
+/* Print stylesheet for scripts/export_paper.sh (pandoc -> HTML -> headless Chrome -> PDF).
+   Embedded into the standalone HTML by pandoc --embed-resources. */
+
+@page {
+  size: A4;
+  margin: 18mm 16mm 20mm 16mm;
+}
+
+html {
+  font-size: 10pt;
+}
+
+body {
+  font-family: "Georgia", "Times New Roman", serif;
+  line-height: 1.42;
+  color: #111;
+  background: #fff;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+/* ---- title block ---------------------------------------------------- */
+header#title-block-header {
+  margin-bottom: 1.2em;
+  border-bottom: 1.5pt solid #2f4f6f;
+  padding-bottom: 0.6em;
+}
+h1.title {
+  font-size: 17pt;
+  line-height: 1.22;
+  margin: 0 0 0.4em 0;
+}
+p.author, p.date {
+  font-size: 10pt;
+  text-align: center;
+  margin: 0.15em 0;
+  color: #333;
+}
+h1.title { text-align: center; }
+
+/* ---- headings ------------------------------------------------------- */
+h1, h2, h3, h4 {
+  font-family: "Helvetica Neue", "Arial", sans-serif;
+  color: #1d3a56;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 { font-size: 14pt; margin: 1.5em 0 0.5em; }
+h2 { font-size: 11.5pt; margin: 1.2em 0 0.4em; }
+h3 { font-size: 10.5pt; margin: 1em 0 0.3em; }
+
+p { margin: 0 0 0.65em 0; text-align: left; orphans: 3; widows: 3; }
+
+sub, sup { line-height: 0; }
+
+/* ---- tables --------------------------------------------------------- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.5em 0 1em 0;
+  font-family: "Helvetica Neue", "Arial", sans-serif;
+  font-size: 7.8pt;
+  line-height: 1.3;
+  table-layout: auto;
+  break-inside: auto;
+}
+caption { caption-side: top; text-align: left; }
+
+thead { display: table-header-group; }   /* repeat header if a table spans pages */
+tfoot { display: table-footer-group; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+
+th, td {
+  border: 0.5pt solid #9aa7b4;
+  padding: 3pt 4.5pt;
+  vertical-align: top;
+  text-align: left;
+  hyphens: auto;
+  /* break-word, not anywhere: `anywhere` lets a word be split when the engine
+     computes min-content width, so an auto-layout table shrinks a column to a
+     single character and splits "Compound" as "Compoun d". `break-word` keeps
+     min-content at the longest word, so columns fit whole words and a break
+     only fires when a word genuinely overflows. */
+  overflow-wrap: break-word;
+}
+th {
+  background: #e4ebf2;
+  color: #12283d;
+  font-weight: 700;
+}
+tbody tr:nth-child(even) td { background: #f7f9fb; }
+
+/* pandoc emits per-cell alignment classes for ---: columns */
+td[style*="text-align: right"], th[style*="text-align: right"] { text-align: right; }
+
+/* Keep a table caption paragraph with the table that follows it.
+   pandoc leaves "**Table N.** ..." as the paragraph before the table. */
+p:has(+ table) { break-after: avoid; page-break-after: avoid; }
+p:has(strong:first-child) + table { margin-top: 0.3em; }
+
+/* ---- Figure 1 box --------------------------------------------------- */
+.figure-box {
+  border: 1.6pt solid #2f4f6f;
+  background: #f3f6f9;
+  border-radius: 3pt;
+  padding: 9pt 11pt 4pt 11pt;
+  margin: 1em 0 1.3em 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.figure-box .figure-caption p {
+  font-family: "Helvetica Neue", "Arial", sans-serif;
+  font-size: 9pt;
+  margin: 0 0 0.5em 0;
+}
+.figure-box table {
+  background: #fff;
+  font-size: 8.2pt;
+  margin: 0.2em 0 0.6em 0;
+}
+.figure-box .figure-note p {
+  font-size: 8pt;
+  color: #333;
+  margin: 0.2em 0 0.5em 0;
+}
+
+/* ---- references / misc ---------------------------------------------- */
+a { color: #1d3a56; text-decoration: none; }
+code { font-size: 85%; }
+hr { border: 0; border-top: 0.5pt solid #9aa7b4; }
+
+/* keep wide unbreakable content from running off the page (prose only; table
+   cells are handled above, where min-content width decides column sizing) */
+p, li { overflow-wrap: anywhere; }
