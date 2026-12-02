@@ -1,3 +1,6 @@
 # regenerable artifacts: rebuild with export_graph.py / train_link_prediction.py
 models/
 graph/*.pt
+
+# compute lock for G-class jobs (local-llm/tools/compute_lock.py)
+.locks/
