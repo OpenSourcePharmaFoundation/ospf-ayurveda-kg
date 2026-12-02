@@ -4,3 +4,6 @@ graph/*.pt
 
 # compute lock for G-class jobs (local-llm/tools/compute_lock.py)
 .locks/
+
+# gate memory log and runtime client call log (local-llm/tools/compute_lock.py, runtime/client.py)
+runtime/

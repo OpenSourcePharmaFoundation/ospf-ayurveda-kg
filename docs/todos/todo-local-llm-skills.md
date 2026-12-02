@@ -1091,3 +1091,146 @@ Written by the session supervising the chain, not by a step.
   and `2a97387` (the first chain prompt). Assumption 5 about an uncommitted `README.md` no
   longer applies; the rule "do not touch the repo-root `README.md`" stands.
 
+
+## Status — 2026-12-02 — step 1: foundation (completed)
+
+**Delivered (this session, finishing the two stopped step-1 sessions)**
+- `.claude/skills/llm-readiness/SKILL.md` (377 lines), `.claude/skills/llm-runtime-setup/SKILL.md`
+  (388, `+web`), `.claude/skills/llm-offload-audit/SKILL.md` (380). All three lint clean, and the
+  whole set of nine `llm-*` skills lints clean (0 errors, 0 warnings). `llm-runtime-setup` is 8
+  lines over the Design §2 quality bar of 380; it is under the linter's 450, and trimming further
+  would have dropped rules the cold-read asked for.
+- `runtime/` added to `local-llm/data/.gitignore`; `git check-ignore` confirms
+  `local-llm/data/runtime/memory_log.jsonl` is ignored.
+- `local-llm/tools/compute_lock.py` checked against Design §4, item by item, and **left unchanged:
+  it matches.** It has:
+  - all four measurements, with fallbacks (memory_pressure → vm_stat → /proc), and
+    `--also-measure`
+  - `probe` (adds `admissible_need_gb_now`), `status` with orphan detection, and `run` with every
+    flag and default
+  - admission (a)–(d), re-checked every 10 s, with exit 75, no force flag, and the reason plus
+    the largest processes on refusal
+  - all five watchdog conditions, with a process-group SIGTERM then SIGKILL after 10 s, and exit 99
+  - `--on-exit` in a `finally`, ledger removal and reclaim, and every log field Design §4 names
+  - a `selftest` in a temp ledger and log.
+
+  The gate does not log the available memory at job start. `llm-runtime-setup` works around this
+  by probing just before each job. It is not a §4 requirement, so the gate was not changed.
+- `scripts/check_llm_skills.py` and the conventions doc were not changed.
+
+**Checks run**
+```
+python3 local-llm/tools/compute_lock.py selftest   → all 17 checks passed in 19 s (largest footprint 0.31 GB)
+python3 local-llm/tools/compute_lock.py status     → free
+python3 scripts/check_llm_skills.py --only llm-readiness,llm-runtime-setup,llm-offload-audit → 0 errors, 0 warnings
+python3 scripts/check_llm_skills.py                → 9 skills, 0 errors, 0 warnings
+./ospf help | grep check_llm_skills               → listed
+```
+`probe` output (2026-12-02T02:06:58-05:00): total 24.0 GB, **available 15.84 GB** (memory_pressure),
+pressure 1 (normal), **swap 9.67 of 11.0 GB used**, 0 running jobs, admissible_need_gb_now 12.0.
+Largest processes: com.apple.Virtualization.VirtualMachine 2.72 GB, Google Chrome 0.70 GB, Chrome
+renderers 0.69, 0.50, 0.38 and 0.36 GB, and two `claude bg-spare` at 0.40 and 0.38 GB.
+
+**Memory discipline as written**
+- **llm-readiness:** no gated job. Its one process over 100 MB is a single conditional
+  `import torch`, run only at normal pressure with at least 3 GB available. The verdict comes
+  straight from the gate's `admissible_need_gb_now`, so readiness and the gate cannot disagree.
+  It writes `verdict.memory.nothing_heavy` and `model_class`.
+- **llm-runtime-setup:** every load is a one-line gate command with `--class g`, `--need-gb`,
+  `--timeout`, `--admit-timeout`, `--also-measure ollama` and `--on-exit "ollama stop <tag>"`.
+  - Intake goes first. The synthesis model is pulled only if its projection fits.
+  - The probe runs just before each smoke. The recorded peak is the largest of three readings:
+    gate RSS, the probe drop, and `/api/ps` size.
+  - Each exit code has a rule. There is one re-run on a footprint kill; anything else is
+    reported, never retried.
+  - It ends with `status` free, `ollama ps` empty and a clean `pgrep`.
+- **llm-offload-audit:** no gated job. Everything is a bare read or a streaming count, and C20 is
+  cited.
+
+**Cold-read tests.** Three fresh agents ran in parallel, one per skill. Their findings were fixed
+as follows.
+- **Readiness:**
+  - Parts use a per-run `<stem>`, so a same-day rerun keeps the earlier evidence.
+  - Snapshots carry `scope` (`full` or `memory`). Readers take the newest full snapshot and
+    re-probe memory themselves.
+  - `nothing_heavy` and `model_class` are now fields; `/llm-runtime-setup` reads the bool.
+  - Neo4j commands are recorded with `$NEO4J_PASSWORD` unexpanded.
+  - Distill is no longer called "always runnable", and an absent skill shows `"not written"`.
+  - The ledger never changes a `done` row, and Date changes only when State does.
+  - Peaks are keyed by full job name.
+  - The MPS check takes the Wave 0 probe from the prompt and needs normal pressure.
+  - Phase deliverables are full paths; D needs A's `embeddings.pt`.
+  - There is now a data-status rule, `g_jobs_requested` is used for "report only" needs, the
+    interpreter glob is fixed, and the README anchor is corrected.
+- **Runtime-setup:**
+  - Tests and dry-runs can no longer write the real `calls.jsonl`: an injected transport disables
+    logging, and `log_path` and `$OSPF_CALLS_LOG` can redirect it.
+  - The smoke author moved to Wave 2, after the client, and uses the new `api()` and `loaded()`.
+  - The client takes `format` and `keep_alive` per call.
+  - The keep-alive check's last call omits `keep_alive`, so it proves the server's setting.
+  - `ts` uses the gate's format.
+  - `ctx_above_measured` applies only when the call's tag matches the registry's.
+  - Exit codes 1 and 127 have rules.
+  - "Re-prove" means stop, then start; the start script rotates the old log.
+  - A registry entry with no `status` is never overwritten.
+  - The stop script checks the pid; the reviewer covers both scripts.
+  - The low-memory precondition uses a fresh probe.
+- **Offload-audit:**
+  - The `saving` input is now computable. An explicit filename-to-skill map excludes the `.json`
+    twins, the `*-partial*` copy and the stray `agents/data/` copy. OM transcripts are split on
+    `# AGENT n:`. `words_per_run` is the mean across runs, and `null` saving ranks last.
+  - Run-root files are measured for pipeline rows.
+  - `report-` ids are folded into owner rows; verifier 2 covers them; the challenger takes rung
+    4 and above.
+  - Expert prose goes to `experts/<name>/prompt.py`.
+  - The backlog table gains `mechanism`, `source`, `archive` and `data` columns, and defines its
+    status values (`local (C16 pass <date>)`).
+  - Rung 6 has its own section, and the row-count check reads only `## Backlog`.
+  - C1 hardening: count, never filter or score; never run a pipeline command.
+  - Corrected facts: disease-explorer's Phase 2 spawns 5, and drug-discovery-pipeline has no
+    adaptation or saving sections. Word totals are measured: 168,980 agent, 34,005 run-root,
+    8,411 OM.
+
+**Assumptions recorded**
+- **Offload-audit's Wave 1 has four expert auditors, an orchestrator auditor and a report
+  auditor; the code audit moved into Wave 0.** Design §3's separate code auditor would make seven agents, over C3's six. The code sweep is
+  a few greps with a known answer (C16; `scripts/chain.sh` drives the `claude` CLI as development
+  tooling, and the frontend only fetches `/data/analysis/`).
+- **The diabetic-retinopathy run is excluded from the offload audit in full**, as
+  `llm-distill-dataset` excludes it.
+- **The runtime client is stdlib-only, using HTTP to `127.0.0.1:11434`** (no `ollama` SDK), so the
+  system `python3` and the venv both run it. Its contract is a superset of the plan's
+  `generate(role, prompt, schema=None)`, which covers bake-off's needs: chat `messages`, a per-call
+  `model` and `options`, token counts and `repaired`.
+- **The Ollama start method** is recorded in `local-llm/runtime/SERVER.md` plus
+  `start_server.sh`/`stop_server.sh`. The server is started from that script with explicit
+  environment variables, not as a login item, so settings survive a restart.
+- **Runtime-setup pulls one model per role** and registers it `provisional`. The bake-off pulls
+  the rest just in time and replaces the entry.
+
+**For later steps (found, not fixed: existing skills and docs are outside this step's scope)**
+- **`llm-model-bakeoff`:**
+  - It sets `--need-gb` from `memory_log` peaks matched by slug. It should also take the registry
+    `peak_gb`, which is the larger of three readings and can exceed the gate's RSS peak.
+  - Its reading list should name `local-llm/runtime/SERVER.md` and `start_server.sh`.
+  - It could pass `format=` per call, since the client now accepts it.
+- **`llm-eval` cost accountant:** the gate stamps `ts` before admission, while `duration_s`
+  counts from launch. A window of `ts` to `ts + duration_s` can miss the last calls of a job that
+  waited for admission. Widen it by the wait, or match on `caller`. `llm-eval` and
+  `llm-finetune` have no "server down" step; they should point to `start_server.sh`.
+- **`llm-embedding-index`:** its registry entry must use the key `peak_gb`, which `llm-eval` and
+  `llm-readiness` read.
+- **`llm-gold-sets`:** its Preconditions list
+  `data/reports/disease-explorer/diabetic-retinopathy/2026-10-05/scoring/predictions-final.json`
+  as a deliberate exception. Step 7 should confirm that exception against C17.
+- **Conventions doc:**
+  - C12's Phase A evidence anchor should be `#phase-a-status-2026-09-14`.
+  - C12 should fix one lowercase state vocabulary: `not started`, `ready`, `blocked`,
+    `in progress`, `done`, `external`.
+- **Step 6 (`llm-build`):**
+  - Read the newest readiness snapshot with `scope: "full"`, and run a fresh probe for memory.
+  - `verdict.skills` lists `"not written"` for absent skills.
+  - The backlog's top 5 feed `/llm-expert-port`.
+
+No model, install, download or server was run in this step. The only gated jobs were the
+self-test's own tiny ones, in a temporary ledger.
