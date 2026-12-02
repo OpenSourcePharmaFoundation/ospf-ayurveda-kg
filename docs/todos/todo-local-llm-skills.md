@@ -1234,3 +1234,72 @@ as follows.
 
 No model, install, download or server was run in this step. The only gated jobs were the
 self-test's own tiny ones, in a temporary ledger.
+
+## Status — 2026-12-02 — step 5: tier builders part 2 and porting
+
+**Done**
+- `.claude/skills/llm-synthesis-builder/SKILL.md` (449 lines): Tier 4, Phase E. Six Wave 1
+  agents (prompt author, generator, verifier, follow-ups, red-teamer, contract tester); Wave 2
+  has a verifier attacker that is not the verifier's author. It runs dev rounds through the
+  gate and one final over all 20 fixtures.
+- `.claude/skills/llm-pipeline-builder/SKILL.md` (449 lines): Phases F and I. Session store,
+  cache keys k2–k4, re-entry rules R0–R4, tier stubs, a self-gating CLI and a localhost API.
+  Plan §7's follow-ups are re-based on real nodes (chlorhexidine for curcumin, Panchathikthaka
+  Ghrita for Triphala); the curcumin wording becomes a clarification test. The Phase F exit
+  test is written by an agent that wrote none of the code.
+- `.claude/skills/llm-expert-port/SKILL.md` (378 lines): one porter per expert, at most 5 per
+  batch. Parity is checked by a different agent against tables parsed from the archived
+  reports. Remote JSON schema kept, plus one key, `local_provenance`. Routing is proposed in
+  `ROUTING-PROPOSAL.md` and applied only after the user's yes. Includes the 16-expert
+  portability table.
+- **Earlier skill fixed:** `llm-eval`'s `eval-e2e` command now sets `OSPF_PIPELINE_GATED=1`.
+  Without it, the pipeline CLI inside eval's g job would try to open a second g gate, wait,
+  and be refused (75): a C4/C20 contradiction found by the pipeline cold-read.
+
+**Verified**
+- `python3 scripts/check_llm_skills.py` over all 12 `llm-*` skills: 0 errors, 0 warnings. The
+  linter was not changed.
+- Paths claimed to exist were checked with `ls`; created paths are marked "(creates)". Node
+  keys were checked against `local-llm/data/graph/graph_node_index.csv`.
+- Cold-read tests (three agents launched in one message):
+  - **synthesis:** fixed the `unknown_term` rule (dictionary-based, so "Benzydamine" and
+    non-node names are caught), index names that are plain words, `raw_text` stored so
+    `after_regen` is recomputed offline rather than self-reported, PMIDs extracted before
+    numbers, frozen sibling APIs for parallel Wave 1, `--resume`, red-team ≥ 24 items, the
+    biomedical comparison moved to the same 20 inputs after the final, no re-run of the model
+    after a verifier fix, and known limits listed (swapped ranks, plain-word non-nodes).
+  - **pipeline:** fixed three blockers (nested gate from `/llm-eval`; the API now runs bare
+    and each request gates itself; the guard unloads the intake model before the linker's
+    encoder and before T2/T3) and dropped the two-models-resident exception. Added
+    `loader.py`, a `versions` seam, the missing fixture questions, the `followup_script.json`
+    format, `os.wait4` per-child RSS, one `<D>` matching `/llm-eval`, and a triage rule for
+    real-tier mismatches (curcumene, the chlorhexidine gluconate salt).
+  - **expert-port:** the cold-read agent was stopped by the API's usage safeguards before it
+    reported anything (request id `req_011ChcX24AEFYr2syMR8yL1G`). Per that notice it was not
+    redone. Its line citations were corrected by hand (drug-discovery-pipeline 97–116,
+    disease-explorer 374–396). **This skill has had no independent cold-read.**
+
+**Assumptions**
+- Step 4's skills (`llm-intake-builder`, `llm-subgraph-builder`, `llm-analysis-builder`) do not
+  exist. Ownership follows Design §3: `AnalysisResult` in `classical_ml/schemas.py`, `QueryPlan`
+  in `intake/schemas.py`. The new skills validate the gold fixtures' dict shapes until those
+  exist.
+- The synthesis slice is stdlib-only, so the verifier runs bare under the system `python3`.
+- The pipeline copies `goldlib`'s normalisation into `cachekeys.py` (with an equality test),
+  so stub mode needs no gold set.
+- Curcumin and Triphala are not graph nodes; only two `Formulation` nodes exist.
+- Archived expert scores are in markdown tables, not JSON, so parity parses tables.
+- Plan §7's "keep both models if they fit" is dropped: one language model at a time, always.
+
+**For later steps**
+- Step 4 builders must expose the stage entry points the pipeline's `BINDINGS.md` expects:
+  router and linker as separate stages, `--device cpu` / `n_jobs` for T2 and T3, and the
+  gold `analysis_result` dict shape (or re-run `/llm-gold-sets`).
+- `/llm-expert-port` reuses synthesis `verify_text` with its own `Allowed`.
+- `llm-expert-port` should get a cold-read in a later session.
+- Both builder skills are at 449 lines, above Design §2's 380-line quality bar (the linter
+  allows 450). Trim if a later edit adds text.
+- Step 6 (`llm-build`) should order: synthesis after runtime-setup and gold-sets (ideally
+  bake-off); pipeline stub mode any time; expert-port after offload-audit.
+
+No gated job, model, install, download or server was run in this step.
