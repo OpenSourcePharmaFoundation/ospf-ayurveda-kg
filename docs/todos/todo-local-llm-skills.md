@@ -1303,3 +1303,47 @@ self-test's own tiny ones, in a temporary ledger.
   bake-off); pipeline stub mode any time; expert-port after offload-audit.
 
 No gated job, model, install, download or server was run in this step.
+
+## Status — 2026-12-02 — step 6: master orchestrator and index (could not proceed)
+
+**Stopped at the precondition check. Nothing was written apart from this section.**
+
+- `ls .claude/skills/ | grep '^llm-'` lists **12** skills. Step 6 needs 15. The three Step 4 skills
+  are missing:
+  - `llm-intake-builder` (Tier 1, Phase C)
+  - `llm-subgraph-builder` (Tier 2, Phases B and G)
+  - `llm-analysis-builder` (Tier 3, Phases D and H)
+- `git log --oneline -15` has no Step 4 commit. The newest is `c0be318` (Step 5: synthesis,
+  pipeline, expert-port), and before it `1d366c3` (Step 1's three skills). The coordinator note
+  above records that Step 4's first session wrote nothing. Step 5's status section says the
+  Step 4 skills did not exist when it ran. The re-run Step 4 from
+  `docs/prompts/local-llm-skills-remaining-2026-12-02-prompt.md` has also left no files or
+  commit.
+- `python3 scripts/check_llm_skills.py --expect-all` exits 1 with 5 errors: the three Step 4
+  skills, `llm-build` and `local-llm/docs/skills-index.md` are missing. The 12 existing skills
+  lint clean.
+- As the step instructions say, this step did **not** write the missing skills. It did not
+  write `llm-build`, the skills index or the `local-llm/README.md` section either, because
+  `llm-build`'s dependency graph has to come from what all fifteen `Preconditions` sections
+  actually say. Nothing was committed. This section is the only change, and it is left
+  uncommitted in the working tree.
+
+**What re-running needs**
+1. Run Step 4 ("Tier builder skills part 1" in the remaining-work chain file) to completion. It
+   must commit `llm-intake-builder`, `llm-subgraph-builder` and `llm-analysis-builder` and lint
+   them clean with
+   `python3 scripts/check_llm_skills.py --only llm-intake-builder,llm-subgraph-builder,llm-analysis-builder`.
+   Step 4 must also meet the Step 5 hand-offs recorded above: router and linker as separate
+   stages; `--device cpu` / `n_jobs` for T2 and T3; the gold `analysis_result` dict shape;
+   evaluation entry points with `intake-` / `subgraph-` / `analysis-` gate-name prefixes; the
+   ranker honouring `MANIFEST.json` `held_out_entities` and `mask_edges`.
+2. Then re-run this Step 6 unchanged. The existing notes for it still apply:
+   - read the newest readiness snapshot with `scope: "full"` and re-probe memory
+   - treat `"not written"` entries in `verdict.skills` as absent
+   - feed the backlog's top 5 to `/llm-expert-port`
+   - order bake-off ← runtime-setup + gold-sets, fine-tune ← bake-off (`meets_exit: false`) +
+     distill, eval ← gold-sets + one built tier + registry, synthesis after runtime-setup and
+     gold-sets, pipeline stub mode any time, expert-port after offload-audit
+   - give `llm-expert-port` the cold-read it never had.
+
+No gated job, model, install, download or server was run in this step.
