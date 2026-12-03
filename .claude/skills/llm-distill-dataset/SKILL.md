@@ -255,7 +255,9 @@ Later builds set `--need-gb` from the measured peaks, read by name:
 `python3 -c "import json;[print(r['name'],r.get('peak_gb')) for r in map(json.loads,open('local-llm/data/runtime/memory_log.jsonl')) if r['name'].startswith('distill-')]"`.
 
 **Leave nothing behind (C20.9)**: `python3 local-llm/tools/compute_lock.py status` prints
-`free`; `pgrep -fl 'local-llm/'` prints nothing.
+`free`; `pgrep -fl 'local-llm/'` prints nothing. If Ollama is installed, `ollama ps` lists
+nothing; a listed model is not this skill's, so report it and leave `ollama stop <model>`
+to the user.
 
 ## Integration and Verification
 

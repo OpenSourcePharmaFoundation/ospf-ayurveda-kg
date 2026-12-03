@@ -293,12 +293,14 @@ synthesis entry.
 **Exit codes (C20.2): never re-submit unchanged, never run bare.**
 - **75:** on intake, even the smallest model does not fit now: record the probe and
   `largest_processes`, register nothing, stop. On synthesis: `does not fit now`, with figures.
-- **99 footprint:** the logged peak was cut off at `--max-gb`, a lower bound. **One** re-smoke
-  with `--need-gb` = that `--max-gb` + 1 if ≤ 12 and the probe fits; else `killed (footprint)`,
-  stop that role. **99 timeout:** read `ollama-server.log`, report, no loop. **99 swap,
+- **99 footprint:** the logged peak was cut off at `--max-gb`, a lower bound. **One** re-smoke,
+  only at half the `--num-ctx` (intake 2048, synthesis 4096), with `--need-gb` = that
+  `--max-gb`, if ≤ 12 and the probe fits; the registry then records the smaller `num_ctx`.
+  Else `killed (footprint)`, stop that role. **99 timeout:** read `ollama-server.log`, report, no loop. **99 swap,
   pressure or low memory:** stop the whole run and report.
 - **1** (a check failed, memory was fine): record which. A failed intake `schema` check may
-  smoke the next smallest candidate **once** (a different model; quality, not memory).
+  smoke the next smallest candidate **once** (a different model; quality, not memory), and
+  only if the same projection and probe check as for synthesis passes (C20.5).
   **127:** fix the path, re-run once. **Anything else:** report.
 
 **Between and after jobs.** `--on-exit` unloads. Confirm `ollama ps` lists nothing before the

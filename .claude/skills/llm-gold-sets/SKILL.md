@@ -32,13 +32,14 @@ Facts, measured 2026-12-02 (re-count before quoting them in a card):
 | `data/processed/drugbank_drug_targets.csv` | 18 rows, 3 drugs: Chlorhexidine, Diphenhydramine, Palifermin | OM positives, keyed `name:<Drug>` in the graph |
 | `data/processed/ttd_drug_target_genes.csv` | 4 rows: Palifermin, Hebervis, Lactermin (no gene), AG-013 | OM positives, keyed `name:<Drug>` |
 | `data/processed/chembl_approved_drugs.csv` | 40 drugs whose `indication_class` or `therapeutic_areas` mention mucositis or stomatitis (CHEMBL790 Chlorhexidine, CHEMBL657 Diphenhydramine, Glutamine, Lidocaine, Cisplatin, Morphine, …) | Noisy OM labels: some are treatments, some may be causes. Separate `label_source`, flagged |
-| OM alias nodes | `Indication` `name:oral mucositis`, `name:mucositis`, `name:stomatitis`, `name:Herpes simplex virus gingivostomatitis`; `Therapeutic_Area` `Mucositis`, `Stomatitis`, `Stomatitis, Aphthous`, `Stomatitis, aphthous`, `Stomatitis, Herpetic` | `CsvSource` links each to the Disease by `RELATED_TO`; all are held out with it |
+| OM alias nodes | `Indication` `name:oral mucositis`, `name:mucositis`, `name:stomatitis`, `name:Herpes simplex virus gingivostomatitis`; `Therapeutic_Area` `Mucositis`, `Stomatitis`, `Stomatitis, Aphthous`, `Stomatitis, aphthous`, `Stomatitis, Herpetic` | `CsvSource` links **none** of them to the Disease today (its `RELATED_TO` rule reads only id-keyed rows of `chembl_drug_indications.csv`, which has no such row); IMPPAT adds `Plant -TREATS->` `Stomatitis` and `Stomatitis, aphthous`. Hold all out with the Disease |
 | `data/processed/disgenet__OM_{biomarkers,genvars,altexps}.csv` | 131 / 82 / 15 rows, 109 distinct genes, `Disease` "Oral Mucositis" or "Stomatitis", `PMID` as `29995287.0` | Gene → Disease evidence |
 | `data/processed/chembl_drug_indications.csv` | 79 rows, 10 drugs, no OM row (test run); Osteomyelitis 5 drugs, Infections 4, Bacterial Infections 4, Urinary Tract Infections 3 | Other diseases stay in ranker training; listed in the card as future held-out options only |
 
 Only Chlorhexidine (ALB) and Hebervis (EGF) have a target gene among the 109 OM genes.
-Palifermin's FGFR1, FGFR2 and HSPG2 are not, so its data path is `absent`. Benzydamine,
-named in plan §9, is not a graph node. Record both facts; invent no bridge.
+Palifermin's FGFR1, FGFR2 and HSPG2 are not, so it has no mechanistic path: only its
+DrugBank and TTD `TREATS` label edges reach OM (`label_only`). Benzydamine, named in plan
+§9, is not a graph node. Record both facts; invent no bridge.
 
 ## Preconditions
 
@@ -129,11 +130,13 @@ Every gold line has: `id` (`intake-a-NNNN`, `intake-b-NNNN`, `pruning-NNNN`,
 - **ranking**: one item, `split: "test"`: `held_out_disease` `Disease/Oral mucositis`;
   `held_out_aliases` (the OM alias nodes); `positives` `[{label, node_key, name,
   label_sources}]`; `positive_count` by source; `mask_edges` (every `TREATS` edge to the
-  Disease, every `TREATS_INDICATION`/`INDICATED_FOR` edge to an alias node, every
-  `RELATED_TO` alias edge); `metric` (`mean_rank`, `hits@20`).
+  Disease or to an alias node, including IMPPAT's `Plant -TREATS-> Therapeutic_Area`; every
+  `TREATS_INDICATION`/`INDICATED_FOR` edge to an alias node; every `RELATED_TO` alias edge,
+  none today); `metric` (`mean_rank`, `hits@20`).
 - **synthesis**: `question`, `query_plan`, `analysis_result` (`task`, `candidates`
   `[{node_key, name, label, score, rank}]`, `feature_attributions`, `model_card`,
-  `evidence` `[{path, pmids, source}]`, `caveats`), `allowed_entities`,
+  `evidence` `[{path, pmids, source}]` (`path` alternates nodes and relations, as in a
+  pruning path), `caveats`), `allowed_entities`,
   `allowed_numbers`, `allowed_pmids` (normalised), `kind` (`normal` | `thin-evidence`).
 - **end_to_end**: `disease`, `question` (always "Which existing drugs or Ayurvedic
   compounds could be repurposed for <disease>?"), `reference_top10` `[{rank, tied, name,
@@ -212,7 +215,8 @@ Task blocks (plan sections; checks; provenance):
   C. difficile `final-ranking.md`, diabetic retinopathy `scoring/predictions-final.json`
   (`blinded_reference: true`), and for oral mucositis the "Final Integrated Ranking" in
   `2026-06-15_debate_raw_transcripts.md` (the only archived OM ranking; plan §9's OM
-  disease-explorer report does not exist).
+  disease-explorer report does not exist). That table has 8 rows: a ranking shorter than 10
+  keeps its own length; never pad it.
 - **tooling** (§3, §9; check: `python3 -m unittest discover -s local-llm/eval/tests`,
   with imports by path since `local-llm` is not a package): `keyword_router.py` ports
   `QUERY_PATTERNS` with its keywords and first-match order intact, matching whole words
@@ -253,7 +257,9 @@ read CSVs of at most 60,521 rows with a few columns and should peak well under 1
    too heavy for what it does — stream rows, drop columns — or the machine is short; report
    it. Never retry unchanged, never run bare.
 3. **Leave nothing behind (C20.9)**: end with `python3 local-llm/tools/compute_lock.py status`
-   (expect `free`) and `pgrep -fl 'local-llm/'` (expect nothing). Note the largest
+   (expect `free`) and `pgrep -fl 'local-llm/'` (expect nothing). If Ollama is installed,
+   `ollama ps` should list nothing; a listed model is not this skill's, so report it and
+   leave `ollama stop <model>` to the user. Note the largest
    builder peak from `local-llm/data/runtime/memory_log.jsonl` (filter `name` starting
    `gold-`) for the ledger.
 
@@ -270,7 +276,7 @@ grep -rlE 'data/holdout/|processed-blinded|UNBLINDING|BENCHMARK-RESULT|score-fin
 After Wave 3, write one `gold_card.json` per tier: `set`, `count`, `by_split`,
 `by_intent` or `by_kind`, `provenance` counts, `authors`, `reviewer`, `review_date`,
 `source_files`, `created`, `skill: "llm-gold-sets"`, `known_limits` (e.g. "Palifermin
-has no data path to OM"; "40 chembl_label positives are noisy"; "C. difficile and
+has no mechanistic path to OM"; "40 chembl_label positives are noisy"; "C. difficile and
 diabetic retinopathy are not graph diseases"; "intake labels remote-authored, owner
 spot-check pending"). Then:
 

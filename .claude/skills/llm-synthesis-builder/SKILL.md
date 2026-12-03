@@ -10,7 +10,7 @@ First, reread these files to ensure you have full context:
 2. This skill file
 3. `local-llm/docs/agent-build-conventions.md`. C1, C2, C4–C6, C8–C10, C15–C18 and C20 matter most here
 4. `local-llm/local-ai-network-plan.md` §2 (`AnalysisResult`), §6 (Tier 4), §7 (follow-ups → `QueryPlan`), §9 (Tier 4 row), §10 (Phase E), §12 ("Closed-world enforcement vs. readability", "Biomedical vs. general LLM")
-5. `docs/notes/local-llm-implementation-plan.md`: `SYSTEM_PROMPT` (line 303) and `USER_PROMPT_TEMPLATE` (line 321), which move into this slice (plan §13), and "Example 1" (line 579). Example 1 adds "COX-2 inhibition, antioxidant activity" and "PMID: 29521847", none of it in its context. That is the failure this tier exists to stop
+5. `docs/notes/local-llm-implementation-plan.md`: `SYSTEM_PROMPT` (line 303) and `USER_PROMPT_TEMPLATE` (line 321), which move into this slice (plan §13), and "Example 1" (line 579). Example 1 adds "COX-2 inhibition, antioxidant activity" and "PMID: 29521847", with no context shown for any of it. That is the failure this tier exists to stop
 6. From `/llm-gold-sets`: `local-llm/eval/gold/CONTRACT.md` (synthesis shape), `goldlib.py`, `synthesis/fixtures.jsonl`, `synthesis/rubric.md`, `MANIFEST.json`
 7. From `/llm-runtime-setup` and `/llm-model-bakeoff`: `local-llm/config/models.json` (`synthesis` key), `local-llm/runtime/CONTRACT.md`, `client.py`, `SERVER.md`, `local-llm/bakeoff/score_synthesis.py` (`closed_world()`), the newest `local-llm/docs/decisions/*-model-selection-synthesis.md`
 8. If they exist: `local-llm/classical_ml/schemas.py` (`/llm-analysis-builder` owns `AnalysisResult`), `local-llm/intake/schemas.py` (`/llm-intake-builder` owns `QueryPlan`), and `local-llm/docs/build-status.md`
@@ -260,7 +260,8 @@ Task blocks:
   - Also write `framing_terms.txt`: section and statistics words (Candidates, PMID, score,
     rank, Tier, RCT), never a drug, gene, plant, compound or disease name.
   - CLI: `verify.py --answers <answers.jsonl> --fixtures <jsonl> --out <dir>` (offline
-    re-check; `/llm-eval` calls it) and `verify.py --text <file> --analysis <json> [--plan <json>]`
+    re-check; `/llm-eval` calls it; writes `<dir>/reverified.jsonl`, one `{id, after_regen}` per
+    answer, and never rewrites `answers.jsonl`) and `verify.py --text <file> --analysis <json> [--plan <json>]`
     (seeds come from `--plan`; without it, from the gold fixture with that analysis).
   - Tests: one per kind, the agreement test, and a test that `framing_terms.txt` holds no
     index name.
@@ -322,7 +323,7 @@ Wave 2 template: the same header (read anything in `S/`, edit only your file), t
   (compare against MANIFEST `text_sha1`). Table as above."
 
 Wave 4 (**violation analyst**, report only; its recommendations feed the next run of this
-skill, never the current final): "From `E/dev-r*/answers.jsonl` and `E/final/answers.jsonl`,
+skill, never the current final): "From `E/dev-r*/*/answers.jsonl` and `E/final/answers.jsonl`,
 count `first_pass` and `after_regen` violations by kind, section and red-team category.
 Give three item ids per class and one recommendation each: prompt, verifier rule, model
 (`/llm-model-bakeoff`) or register (`/llm-finetune`; never facts). Write `E/ANALYSIS.md`."
@@ -341,7 +342,7 @@ the dry run bare:
 |---|---|---|---|---|
 | synth-dev-r`<n>` (n ≤ 3) | g | `python3 local-llm/tools/compute_lock.py run --name synth-dev-r<n> --class g --need-gb <p + 0.5> --timeout 3600 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop <tag>" -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 ./venv/bin/python local-llm/synthesis/generate.py --fixtures local-llm/eval/gold/synthesis/fixtures.jsonl --split dev --out local-llm/data/eval/<date>-synthesis-build/dev-r<n>/gold` | 10–30 min | Rules below |
 | synth-redteam-r`<n>` | g | `python3 local-llm/tools/compute_lock.py run --name synth-redteam-r<n> --class g --need-gb <p + 0.5> --timeout 3600 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop <tag>" -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 ./venv/bin/python local-llm/synthesis/generate.py --fixtures local-llm/synthesis/tests/redteam/inputs.jsonl --split all --out local-llm/data/eval/<date>-synthesis-build/dev-r<n>/redteam` | 10–30 min | Rules below |
-| synth-bio (optional) | g | `python3 local-llm/tools/compute_lock.py run --name synth-bio-<slug> --class g --need-gb <N> --timeout 3600 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop <bio tag>" -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 ./venv/bin/python local-llm/synthesis/generate.py --model <bio tag> --fixtures local-llm/eval/gold/synthesis/fixtures.jsonl --split dev --out local-llm/data/eval/<date>-synthesis-build/bio-<slug>` | 10–30 min | Rules below |
+| synth-bio (optional, after synth-final) | g | `python3 local-llm/tools/compute_lock.py run --name synth-bio-<slug> --class g --need-gb <N> --timeout 3600 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop <bio tag>" -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 ./venv/bin/python local-llm/synthesis/generate.py --model <bio tag> --fixtures local-llm/eval/gold/synthesis/fixtures.jsonl --split all --out local-llm/data/eval/<date>-synthesis-build/bio-<slug>` | 20–60 min | Rules below |
 | synth-final | g | `python3 local-llm/tools/compute_lock.py run --name synth-final --class g --need-gb <p + 0.5> --timeout 5400 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop <tag>" -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 ./venv/bin/python local-llm/synthesis/generate.py --fixtures local-llm/eval/gold/synthesis/fixtures.jsonl --split all --out local-llm/data/eval/<date>-synthesis-build/final` | 20–60 min | Rules below |
 
 **Dev rounds.** Run at most three, on dev only. Each round runs `dev-r<n>` and then
@@ -363,9 +364,9 @@ Never tune after it. Run the biomedical comparison after the final, on the same 
 **Refusal and kill (C20.2).** Never re-submit unchanged, never run bare.
 - **75:** record `not run: gate refused (available X GB)`; stop the G queue; tell the user
   what holds memory.
-- **99 footprint:** the registry peak is stale. Make **one** re-run with `--need-gb` = that
-  job's `--max-gb` + 1, if ≤ 12 and the probe fits. Otherwise record it and stop; next is
-  `/llm-model-bakeoff`.
+- **99 footprint:** the registry peak is stale. Record it and stop; never re-run the same job
+  with a bigger budget (C20.2). Next is `/llm-model-bakeoff`, to re-measure or to choose a
+  smaller model.
 - **99 timeout:** read tokens/s from `local-llm/data/runtime/calls.jsonl` and make one re-run
   with `--timeout` sized from it (completed items are kept), or report.
 - **99 swap, pressure or low memory:** stop all G work and report.
@@ -385,7 +386,7 @@ python3 -c "import json;[print(r['name'],r.get('peak_gb'),r.get('duration_s'),r.
 python3 -m unittest discover -s local-llm/synthesis/tests -v
 python3 local-llm/synthesis/tests/redteam/build_redteam.py --check
 python3 local-llm/synthesis/verify.py --answers local-llm/data/eval/<date>-synthesis-build/final/answers.jsonl --fixtures local-llm/eval/gold/synthesis/fixtures.jsonl --out local-llm/data/eval/<date>-synthesis-build/final
-python3 -c "import json;r=[json.loads(l) for l in open('local-llm/data/eval/<date>-synthesis-build/final/answers.jsonl')];bad=[a['id'] for a in r if any(v['kind'] in ('entity_not_allowed','unknown_term','unknown_pmid') for v in a['verification']['after_regen']['violations'])]  # after the offline re-check;print(len(r),'answers; entity/PMID errors after regen in',bad)"
+python3 -c "import json;r=[json.loads(l) for l in open('local-llm/data/eval/<date>-synthesis-build/final/reverified.jsonl')];bad=[a['id'] for a in r if any(v['kind'] in ('entity_not_allowed','unknown_term','unknown_pmid') for v in a['after_regen']['violations'])];print(len(r),'re-verified (expect 20); entity/PMID errors after regen in',bad)"
 ```
 
 **Exit criterion (Phase E, plan §10):** zero unverifiable entities on the 20 fixtures. That
@@ -425,7 +426,7 @@ client skips proxies only for loopback. A successful `synth-final` is the proof 
   biomedical result, measured peak GB, known limits, and the July baseline's counts if the
   bake-off measured them.
 - `local-llm/data/eval/<date>-synthesis-build/` (creates): `dev-r<n>/`, `bio-<slug>/`, `final/`, `ANALYSIS.md`.
-- Ledger (C12): set Phase E to `done` only if the exit passed, with evidence
+- Ledger (C12; create it with the C12 table if missing): set Phase E to `done` only if the exit passed, with evidence
   `E/final/answers.jsonl` and the count; otherwise `in progress`. Append
   `### <date> — llm-synthesis-builder` with the counts, red-team coverage, the largest
   peak GB, every refusal or kill, and the local-only result.

@@ -66,7 +66,7 @@ command -v ollama && ollama ps                                          # if ins
 | 0 | orchestrator | Probe; write the contract below; create directories | `local-llm/embeddings/CONTRACT.md` (creates) | A | — |
 | 1 | name-index builder | Every alias of every node → one index file | `local-llm/embeddings/build_name_index.py`, `local-llm/embeddings/tests/test_name_index.py` (creates) | A | 0 |
 | 1 | encoder researcher (+web) | Verify 4–6 candidate encoders, general and biomedical; order smallest first | `local-llm/embeddings/candidates.json` (creates) | A | 0 |
-| 1 | retrieval gold author | 150–250 query → node pairs | `local-llm/eval/gold/retrieval/queries.jsonl` (creates) | A | 0 |
+| 1 | retrieval gold author | 150–250 query → node pairs | `local-llm/eval/gold/retrieval/queries.jsonl` (creates); refresh mode also appends to `local-llm/eval/gold/RETIRED.jsonl` | A | 0 |
 | 1 | index author | Batch encoder with incremental shards; cosine search | `local-llm/embeddings/encode.py`, `local-llm/embeddings/search.py`, `local-llm/embeddings/tests/test_search.py` (creates) | A | 0 |
 | 1 | evaluator author | Recall@1/@5, MRR, latency; rapidfuzz baseline; fuzzy→embedding cascade | `local-llm/embeddings/evaluate.py`, `local-llm/embeddings/tests/test_evaluate.py` (creates) | A | 0 |
 | 2 | retrieval gold reviewer | Independent review of the gold pairs (C10) | `local-llm/eval/gold/retrieval/REVIEW.md` (creates) | A | 1 |
@@ -264,9 +264,10 @@ Then, in this order:
    the winner and why, and the optional Neo4j vector index (Cypher only, not run).
 5. The `embedding` entry in `local-llm/config/models.json` (shared, C5; create
    `{"embedding": {...}}` if missing, else change only that key): runtime
-   `sentence-transformers`, model id, revision, dim, `max_seq_len`, `index_dir`, method
-   (`embedding` or `cascade` with its fuzzy threshold), measured peak GB, aliases per
-   second, test recall@1/@5, date chosen, decision-record path.
+   `sentence-transformers`, `model_tag` (the repo id), revision, dim, `max_seq_len`,
+   `index_dir`, method (`embedding` or `cascade` with its fuzzy threshold), `peak_gb` (the
+   measured peak; `/llm-readiness`, `/llm-eval` and `/llm-pipeline-builder` read these two
+   keys), aliases per second, test recall@1/@5, date chosen, decision-record path.
 
 **Exit criterion** (Design §3 of `docs/todos/todo-local-llm-skills.md`): on the test
 split the chosen method beats the rapidfuzz-only baseline on recall@5 overall and on

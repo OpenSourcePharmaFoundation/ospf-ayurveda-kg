@@ -12,7 +12,7 @@ First, reread these files to ensure you have full context:
 4. `local-llm/local-ai-network-plan.md` §3 (Tier 1 and its candidates), §6 (Tier 4 and its candidates), §9 (baselines), §12 ("SLM JSON reliability", "Biomedical vs. general LLM")
 5. `local-llm/README.md` "Phase A status": an easy aggregate (AUC) disagreed with the task metric (MRR)
 6. `local-llm/eval/gold/CONTRACT.md`, `goldlib.py`, `MANIFEST.json` (from `/llm-gold-sets`); the "Wave 0 contract" of `.claude/skills/llm-distill-dataset/SKILL.md` (`RouterOutput`)
-7. `local-llm/config/models.json`, `local-llm/runtime/client.py` and the Ollama server settings recorded by `/llm-runtime-setup`; `local-llm/docs/build-status.md` if it exists
+7. `local-llm/config/models.json`, `local-llm/runtime/client.py`, and the Ollama server settings in `local-llm/runtime/SERVER.md` and `start_server.sh` (from `/llm-runtime-setup`); `local-llm/docs/build-status.md` if it exists
 
 ## Role
 
@@ -65,7 +65,7 @@ python3 local-llm/tools/compute_lock.py status                     # expect: fre
 ls local-llm/data/datasets/intake_router/ 2>/dev/null              # optional few-shot source
 ```
 
-- Server down: start it only the way `/llm-runtime-setup` recorded (C20.8); confirm one
+- Server down: start it only with `local-llm/runtime/start_server.sh` (C20.8); confirm one
   loaded model, one parallel request, short keep-alive (C20.3). A model listed by
   `ollama ps`: `ollama stop <model>`, then check again.
 - **Downloads (C14):** after Wave 1, show each candidate's download size and the total;
@@ -183,7 +183,7 @@ Task blocks:
   local-llm/eval/gold/synthesis/fixtures.jsonl] [--index local-llm/data/graph/graph_node_index.csv]
   --out <dir>`. `closed_world(text, fixture, index)` finds node names by word n-grams up to 5.
   `Gene` names match **case-sensitively, exactly as stored** (so `CAT` the gene is not "cat",
-  and `Abca17` still matches). Other labels match case-insensitively. PMIDs are read by
+  and `Abca17` still matches). Other labels match through `goldlib.normalise`. PMIDs are read by
   `goldlib.norm_pmid`. Each must be in `allowed_entities` / `allowed_pmids`: **the violation rate
   counts entities and PMIDs** (Phase E). Numbers outside list markers, headings and matched
   entity names (IL6) that are not in `allowed_numbers` are reported separately as
@@ -266,7 +266,8 @@ The keyword baseline runs once per split, stdlib and bare:
 
 **Climb, do not leap (C20.5). Every candidate is checked before it is submitted, including
 each role's first.** Its `--need-gb` is the larger of its `est_need_gb` and any measured
-peak for that tag (any `memory_log.jsonl` line whose name contains the slug). For a later
+peak for that tag (any `memory_log.jsonl` line whose name contains the slug, and the
+registry `peak_gb` when that tag is registered, which can exceed the gate's RSS). For a later
 candidate in the **same role**, it is also at least `previous peak × next size ÷ previous
 size + 0.5` (download sizes). Read peaks by name:
 `python3 -c "import json;[print(r['name'],r.get('peak_gb'),r.get('exit'),r.get('kill_reason') or r.get('refused_reason')) for r in map(json.loads,open('local-llm/data/runtime/memory_log.jsonl')) if r['name'].startswith('bakeoff-')]"`.
@@ -283,8 +284,9 @@ report. Never load the next model on top of it.
 - **75:** record `refused by gate` with the probe figures; stop that role's climb. The user
   may free memory and re-run with `resume <role> from <tag>`.
 - **99 footprint:** the logged peak was cut off at `--max-gb` (need × 1.25), a lower bound.
-  **One** re-run with `--need-gb` = that `--max-gb` + 1, if ≤ 12 and the probe fits
-  (completed items are kept); otherwise `killed (footprint)` and stop the climb.
+  **One** re-run, only with a smaller configuration: a copy of `grid.json` with `num_ctx`
+  halved (`--grid`), into `E/<slug>-ctx<N>/`, with `--need-gb` = that `--max-gb`, if ≤ 12 and
+  the probe fits. Otherwise record `killed (footprint)` and stop the climb.
 - **99 timeout:** too slow at this grid; record `killed (timeout)` with its tokens/s and
   stop the climb (a larger model is slower). **99 swap, pressure or low memory:** stop the
   whole bake-off and report.
@@ -330,8 +332,9 @@ Then:
    `meets_exit: true` or `meets_exit: false`; open items (Ollama embedding models); the next step.
 2. Update only the `intake` / `synthesis` key of `local-llm/config/models.json` (shared, C5):
    `runtime: "ollama"`, `model_tag`, `digest`, `quantisation`, `num_ctx`, `num_predict`,
-   `temperature`, `format`, `prompt_module`, `tokens_per_s`, `peak_gb` (the measured job
-   peak; other skills read this key), `dev_metrics`, `test_metrics`, `meets_exit`,
+   `temperature`, `format`, `keep_alive: "30s"`, `prompt_module`, `tokens_per_s`, `peak_gb`
+   (the measured job peak; other skills read this key), `peak_measured_at_num_ctx` (the
+   runtime client reads it), `dev_metrics`, `test_metrics`, `meets_exit`,
    `date_chosen`, `decision_record`, and `previous` (the replaced entry, whole).
 
 **Exit criterion** (of this skill): each role has a winner chosen on dev and reported once

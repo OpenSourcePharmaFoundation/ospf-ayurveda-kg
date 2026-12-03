@@ -27,9 +27,11 @@ computed JSON, and anything the data cannot support is **escalated, not guessed*
 narrative G jobs, update the backlog and write a *proposed* hybrid routing. **You never edit
 an expert skill or a pipeline skill without the user's explicit approval** (C5).
 
-**What the archive holds** (measured 2026-12-02; it decides how parity works). No archived
-expert output follows the JSON schema; there are 0 `"score"` keys in either run. Scores sit
-in markdown tables:
+**What the archive holds** (measured 2026-12-02; it decides how parity works). Most scores
+sit in markdown tables, but some C. difficile agent files also hold fenced JSON blocks:
+`agents/p1-disease-modeler.md` (line 665) has ten candidates in the remote schema, and
+`p2-safety.md`, `p2-pathway.md` and `p2-sar.md` use their own shapes. The oral mucositis
+transcripts hold none.
 - **C. difficile** (`data/reports/disease-explorer/clostridioides-difficile/2026-08-17/`):
   - Phase 1 scores are in `round1-complete-scores.md`, "COMBINED SCORE MATRIX", with columns
     Chemist, Clinical, Target, ADMET, Disease, Ethno over 10 candidates.
@@ -98,8 +100,10 @@ python3 local-llm/tools/compute_lock.py status           # expect: free
 - **Scope.** The text after the command names the experts, or `top N` (taken from the backlog's
   "Top 5" and then by rank). **At most 5 experts per batch**: five porters plus the
   parity-tooling author is C3's six. Larger requests are run in batches, one after another.
-- **No venv or RDKit** (C14): ask before creating the venv. Until then, port only experts that
-  need no RDKit, or leave RDKit-dependent fields escalated.
+- **No venv or RDKit** (C14): ask before creating the venv or installing RDKit, stating the
+  size. Until then, port only experts that need no RDKit, or leave those fields escalated.
+- **Server down** (narrative step only): start it only as `local-llm/runtime/SERVER.md`
+  records, with `start_server.sh` (C20.8).
 - **No `verify.py` or no runtime:** port anyway. `assessment` is rendered from a template (rung
   1), and the narrative step waits for `/llm-synthesis-builder` and `/llm-runtime-setup`.
 
@@ -121,7 +125,8 @@ Wave 1 is up to six agents in one message, and so is Wave 2.
 ### Wave 0 contract (`X/CONTRACT.md`; `X/schema.py` and `X/common.py` are stdlib, shared, orchestrator-owned per C5)
 
 - **CLI**: `run.py --candidates "<a>;<b>" | --candidates-file <txt> --disease "<name>"
-  --context <id from contexts.json> [--narrative none|model] [--model <tag>] --out <json> [--dry-run]`.
+  --context <id from contexts.json> [--narrative none|model] [--model <tag>] [--num-ctx N]
+  --out <json> [--dry-run]`. `--num-ctx` is passed on every model call (C20.4).
 - **Output**: exactly the remote keys `agent`, `target_disease`, `candidates[{name, score,
   confidence, evidence_basis, assessment, strengths, concerns, key_data_points}]`,
   `cross_cutting_observations`, `strongest_candidate`, `biggest_concern`,
@@ -221,7 +226,9 @@ Task blocks:
       `# AGENT n:` block, using the AGENT map from `llm-offload-audit`
     - (c) `p2-literature.json` and `p2-repurposing.json`
     - (d) a per-expert `parity/archive_map.json` override (file, line range, column), which
-      checkers write when (a)–(c) miss.
+      checkers write when the other parsers miss.
+    - (e) fenced `json` blocks inside an agent `.md` file. A block in the remote schema is
+      preferred over any table for that expert.
   - Use `goldlib.is_forbidden` (`local-llm/eval/gold/goldlib.py`, if it exists) or an
     equivalent check on every path.
   - Tests: synthetic tables, plus row counts on the two real files.
@@ -268,7 +275,8 @@ Wave 2 template: the same header, then one of:
 **Probe first (C20.1):** `python3 local-llm/tools/compute_lock.py probe`. Record available GB,
 pressure and swap; stop if pressure is critical. The class C parity runs above are the agents'
 jobs (`--need-gb 1`, through the gate, at most three at once by the gate's rule). If one is
-killed for footprint, its next `--need-gb` is the logged peak + 0.5, once.
+killed for footprint, make the script leaner first (fewer columns, smaller batches); only the
+leaner script is re-run, once, with `--need-gb` = the logged peak + 0.5. Otherwise report.
 
 **Narratives: climb, do not leap (C20.5).** These need `local-llm/synthesis/verify.py` and the
 runtime client; without them, skip this step and record it. Each job runs every expert of the

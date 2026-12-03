@@ -67,6 +67,8 @@ python3 local-llm/tools/compute_lock.py status                     # expect: fre
   X GB` in the ledger, say what holds memory, and stop for that role. Never try anyway.
 - `ollama ps` lists a model: run `ollama stop <model>` and check again. Ollama is unloaded
   before any training (C20.3).
+- Server down (needed from the Ollama dev run on): start it only with
+  `local-llm/runtime/start_server.sh`, as `SERVER.md` records (C20.8).
 
 ## Parallel Agent Plan
 
@@ -253,7 +255,7 @@ gate may not see Metal memory (below), and swap growth is the kill it does see.
 |---|---|---|---|---|
 | download base (after the yes) | none: download | `download_cmd` from `trainer.json` | minutes | Report |
 | ft-format-`<role>` | c | `python3 local-llm/tools/compute_lock.py run --name ft-format-<role> --class c --need-gb 1 --timeout 900 --admit-timeout 600 -- ./venv/bin/python local-llm/finetune/format_data.py --task <task> --date <dsdate> --tokenizer <hf repo> --out local-llm/data/datasets/<task>/<dsdate>/mlx` | < 3 min | Make it leaner, or report |
-| ft-train-`<role>`-c0 | g | `python3 local-llm/tools/compute_lock.py run --name ft-train-<role>-c0 --class g --need-gb <w + 2> --timeout 2700 --admit-timeout 600 --swap-growth-gb 1 -- ./venv/bin/python local-llm/finetune/train.py --config local-llm/finetune/configs/<role>-c0.json --run <date>-c0` | 10–40 min | 75: **one** reduced c0r (2 layers, the same length, need = C13 estimate + 1); refused again → report. 99 footprint: the peak was cut off at `--max-gb`; one re-run with need = that `--max-gb` + 1 if ≤ 12 and it fits. 99 swap, pressure or timeout: stop and report |
+| ft-train-`<role>`-c0 | g | `python3 local-llm/tools/compute_lock.py run --name ft-train-<role>-c0 --class g --need-gb <w + 2> --timeout 2700 --admit-timeout 600 --swap-growth-gb 1 -- ./venv/bin/python local-llm/finetune/train.py --config local-llm/finetune/configs/<role>-c0.json --run <date>-c0` | 10–40 min | 75: **one** reduced c0r (2 layers, the same length, need = C13 estimate + 1); refused again → report. 99 footprint: the peak was cut off at `--max-gb`; one run of the reduced c0r with need = that `--max-gb`, if ≤ 12 and it fits, else report. 99 swap, pressure or timeout: stop and report |
 | ft-dev-`<role>`-`<cfg>` (after each train) | g | `python3 local-llm/tools/compute_lock.py run --name ft-dev-<role>-<cfg> --class g --need-gb <w + 1> --timeout 1800 --admit-timeout 600 -- env HF_HUB_OFFLINE=1 ./venv/bin/python local-llm/finetune/eval_adapter.py --config local-llm/finetune/configs/<role>-<cfg>.json --run <date>-<cfg> --split dev --out local-llm/data/models/<task>/<date>-<cfg>/dev` | 5–20 min | Report; stop the climb |
 | ft-train-`<role>`-c`<k>` | g | as c0 with `--name ft-train-<role>-c<k> --need-gb <projected_gb>`, `--config …/<role>-c<k>.json --run <date>-c<k>` | 15–90 min | 75: `does not fit (projected X)`. 99: record the peak. Either way skip larger configs; never retry unchanged |
 | ft-export-`<role>`-`<step>` (each route step) | g | `python3 local-llm/tools/compute_lock.py run --name ft-export-<role>-<step> --class g --need-gb <step est_peak_gb> --timeout 1800 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop ospf-<role>:<date>" -- ./venv/bin/python local-llm/finetune/export.py --run <date>-<best> --tag ospf-<role>:<date> --step <step>` | 5–15 min each | Report; the adapter is kept and nothing is registered |

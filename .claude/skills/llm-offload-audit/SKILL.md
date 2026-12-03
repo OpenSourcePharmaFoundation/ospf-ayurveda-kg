@@ -26,7 +26,7 @@ ranked, plus an explicit "keep remote, because" list.
 The remote surface, as of 2026-12-02:
 - **Sixteen expert skills** (`.claude/skills/<name>/SKILL.md`, 149–426 lines each, 3,631 in total).
 - **Two orchestrators.** `disease-explorer` has a large "Per-Agent Adaptation Overrides"
-  section (lines 25–142), then a Step 0 disease research agent and data discovery, Phase 1
+  section (lines 31–142), then a Step 0 disease research agent and data discovery, Phase 1
   (5–6 agents), Round 1 synthesis, Phase 2 (5), the debate (devil's advocate + integrator),
   Phase 3 (ranker, combination designer, feasibility), the final synthesis, quick, standard
   and deep modes, "Data Availability Handling" and "Saving Results".
@@ -184,9 +184,9 @@ from memory.
   `local-llm/experts/<name>/prompt.py` (phase `-`, built by `/llm-expert-port`).
   Shared work goes to its tier:
   - ranking → `classical_ml/rank.py` (D)
-  - safety rules → `safety.py` (H)
-  - similarity → `compare.py` (H)
-  - target clustering → `cluster.py` (H)
+  - safety rules → `classical_ml/safety.py` (H)
+  - similarity → `classical_ml/compare.py` (H)
+  - target clustering → `classical_ml/cluster.py` (H)
   - candidate retrieval → `subgraph/expand.py` (B)
   - entity resolution → `intake/linker.py` (C)
   - the pipeline's final synthesis prose → `synthesis/` (E)
@@ -297,7 +297,9 @@ streaming `csv.reader` count, bare and well under 1 GB (C3). C20 still applies:
    server or runs anything that would need the gate. If one asks to, it is out of scope,
    and you record it as an open issue for the builder skill concerned.
 3. **Leave nothing behind (C20.9):** end with `python3 local-llm/tools/compute_lock.py status`
-   (expect `free`) and `pgrep -fl 'local-llm/'` (expect nothing).
+   (expect `free`) and `pgrep -fl 'local-llm/'` (expect nothing). If Ollama is installed,
+   `ollama ps` should list nothing; a listed model is not this skill's, so report it and
+   leave `ollama stop <model>` to the user.
 
 ## Integration and Verification
 
@@ -320,7 +322,8 @@ streaming `csv.reader` count, bare and well under 1 GB (C3). C20 still applies:
 5. Write **`local-llm/docs/offload-backlog.md`** (creates or updates; keep ids, statuses
    and `retired` rows):
    - A header: the date, the git revision, the totals per rung, and the share of
-     archived words on rungs 1–3. That share is `/llm-eval`'s scorecard denominator.
+     archived words on rungs 1–3 (context for `/llm-eval`'s scorecard, which counts Backlog
+     rows and weights them by `saving`).
    - `## Backlog`: one pipe table holding every row of rung 1–5, with exactly these columns:
      `rank | id | remote owner | task | type | rung | mechanism | target local module | phase | data (file:columns:n) | prerequisite | source | archive | effort | saving (k words/run) | risk | status`.
      For `/llm-eval`'s scorecard, an expert row (phase `-`) counts as local when its module

@@ -33,8 +33,8 @@ class C evaluations and analyse. **You** run every G job, one at a time.
 | E synthesis | `local-llm/synthesis/generate.py`, `verify.py` (`/llm-synthesis-builder`) | all 20 `synthesis/fixtures.jsonl` | unverifiable entities and PMIDs | same model, `local-llm/bakeoff/prompts/synthesis_graphrag_july.py` | zero on all 20 | G |
 | F orchestrator | `/llm-pipeline-builder`'s re-entry unit test in `local-llm/pipeline/` | — | follow-ups re-run only changed tiers | — | the test passes | A (bare) |
 | G relevance | the B evaluator with GNN relevance on, `--device cpu` | as B | path recall at equal budget | B's PPR-only | strictly higher; `not decidable` if PPR-only is already 1.0 | G (loads the GNN) |
-| H other Tier 3 | `classify.py`, `cluster.py`, `compare.py`, `safety.py` and their model cards | per card | per card | per card | each has a card and beats its baseline | C |
-| End-to-end | `local-llm/pipeline/cli.py` (`/llm-pipeline-builder`) | `end_to_end/reference_top10.jsonl`, `runnable_now: true` (OM today) | top-10 overlap, wall-clock, tokens | the archived remote run | none: a comparison, not a gate | G |
+| H other Tier 3 | `local-llm/classical_ml/` `classify.py`, `cluster.py`, `compare.py`, `safety.py` and model cards (`/llm-analysis-builder`) | per card | per card | per card | each has a card and beats its baseline | C |
+| End-to-end | `local-llm/pipeline/cli.py` (`/llm-pipeline-builder`) | `end_to_end/reference_top10.jsonl`, `runnable_now: true` (OM today) | top-k overlap, wall-clock, tokens | the archived remote run | none: a comparison, not a gate | G |
 
 **Which gold items.** Tier 1 uses test only. The bake-off and the builders selected on
 dev, so dev numbers are reported in a separate column and never decide a phase. Phase E
@@ -72,6 +72,8 @@ python3 local-llm/tools/compute_lock.py status                     # expect: fre
 - A built tier whose registry role is missing: `not evaluated: no registered model`. Next:
   `/llm-model-bakeoff`.
 - `local-llm/docs/build-status.md` is missing: create it with the C12 phase table.
+- Server down: start it only with `local-llm/runtime/start_server.sh`, as `SERVER.md`
+  records (C20.8).
 
 ## Parallel Agent Plan
 
@@ -116,7 +118,9 @@ class C jobs **one after another**. That keeps the gate at most three concurrent
 - **`summary.json`**: `run`, `date`, `label`, `git_rev`, `tiers` (phase → phase file
   contents), `peaks` (job → `peak_gb`), `scorecard`, `regressions`.
 - **Scorecard, "share of the remote pipeline now local".** If `offload-backlog.md` exists,
-  count rows whose module exists, passed C16, and whose phase passed. Divide by all rows
+  count rows whose module exists, passed C16, and whose phase passed (an expert row has
+  phase `-`: count it when its module exists and its status is `local (C16 pass <date>)`,
+  the backlog's rule). Divide by all rows
   except "keep remote" (listed apart), and also weight by the saving column if present.
   Otherwise count phases B–H passed out of 7, and say so.
 
@@ -171,8 +175,8 @@ Task blocks:
     rate, and the keyword baseline on the same split.
 - **t2 runner**: `B` (PPR-only, budget 500) runs now. `G` (relevance on, `--device cpu`) is a
   G job: request it. Report recall on `direct` items, node and edge counts, and each lost path
-  with its `PruningTrace` reason. List `absent` and `label_only` items (Palifermin has no data
-  path); they are not counted. Read Phase A `metrics.json` into `A.json`, MRR first.
+  with its `PruningTrace` reason. List `absent` and `label_only` items (Palifermin is
+  `label_only`); they are not counted. Read Phase A `metrics.json` into `A.json`, MRR first.
 - **t3 runner**: first check that the ranker honoured `MANIFEST.json` `held_out_entities` and the
   ranking item's `mask_edges` (its card lists them, or its log shows them masked). If not, write
   `invalid: leakage` and no metrics. Otherwise report mean rank, Hits@20 and each positive's
@@ -187,7 +191,7 @@ Task blocks:
 - **e2e runner**: `cli.py` for each `runnable_now: true` item, in a fresh session (pass the
   builder's session-directory option if it has one; else record the session ids under
   `local-llm/data/sessions/`). Take the top 10 from the session's `AnalysisResult` and compute
-  overlap@10 with `reference_top10`, matched by `node_key`, else by `goldlib.normalise(name)`; a
+  overlap@k with `reference_top10` (k = its length, at most 10; OM has 8), matched by `node_key`, else by `goldlib.normalise(name)`; a
   tie group counts once. Report the ceiling (reference items with a `node_key`): remote picks
   that are not graph nodes, such as Benzydamine, cannot match. `runnable_now: false` items
   (C. difficile, diabetic retinopathy) are `not runnable: not a graph disease`. Run the Phase F
@@ -207,8 +211,9 @@ fix. Add "findings": []."
 
 Wave 3 template: the same header, read-only except the owned report. Then one of:
 - **cost accountant**: "Local cost per tier is the `duration_s` and `peak_gb` of `R`'s jobs in
-  `memory_log.jsonl`. Tokens come from `local-llm/data/runtime/calls.jsonl` lines inside each
-  job's window (`ts` to `ts` + `duration_s`). Remote cost: `recorded_cost` in
+  `memory_log.jsonl`. Tokens come from `local-llm/data/runtime/calls.jsonl`. The gate stamps
+  `ts` before its admission wait, so take each job's calls from `ts` to `ts` + 600 (the admit
+  timeout) + `duration_s` whose `caller` is a script that job ran. Remote cost: `recorded_cost` in
   `reference_top10.jsonl`, and any token or cost lines in
   `data/reports/disease-explorer/clostridioides-difficile/2026-08-17/` and
   `data/reports/drug-discovery-pipeline/2026-06-15/`. If none is recorded, write 'remote cost

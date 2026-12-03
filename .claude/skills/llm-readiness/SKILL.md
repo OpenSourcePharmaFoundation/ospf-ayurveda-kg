@@ -200,7 +200,8 @@ Task blocks (`[PLAN SECTIONS]` in brackets after each name):
   latest non-refused `peak_gb` per **full job name** (e.g. `rt-smoke-intake-<slug>`;
   a prefix alone mixes intake and synthesis models), and every line in the last 14 days
   with `exit` 75 or 99 and its `refused_reason`/`kill_reason`. Copy each role's `peak_gb`
-  from `local-llm/config/models.json` into `registry_peaks`. Read the log line by line (C20.6). Neo4j: run
+  from `local-llm/config/models.json`, if it exists (`/llm-runtime-setup` creates it), into
+  `registry_peaks`. Read the log line by line (C20.6). Neo4j: run
   `pgrep -fl neo4j`, sum its RSS, then
   `find "$HOME/Library/Application Support" "$HOME/.Neo4jDesktop" "$HOME/.Neo4jDesktop2" -maxdepth 8 -name neo4j.conf 2>/dev/null`.
   Read `server.memory.heap.max_size` and `server.memory.pagecache.size` (5.x), or the
@@ -222,7 +223,9 @@ Task blocks (`[PLAN SECTIONS]` in brackets after each name):
   `rdkit==2026.09.1`, …) are likely to need an older interpreter than 3.15.
   `/llm-runtime-setup` verifies that; you do not.
 - **data** (§8, §5 "label problem"): count rows with `csv.reader`, streaming, never
-  loading a whole file. Count `data/processed/chembl_approved_drugs.csv`,
+  loading a whole file. Some §8 figures are stale (measured 2026-12-02:
+  `chembl_drug_metabolism.csv` 1,433 rows, not 10,000; DisGeNET biomarkers 131 and genvars
+  82): use the measured figure as the reference for those, so they are not marked `thin`. Count `data/processed/chembl_approved_drugs.csv`,
   `chembl_drug_indications.csv`, `chembl_drug_mechanisms.csv`,
   `chembl_drug_mechanisms_backfill.csv`, `chembl_drug_targets.csv`,
   `chembl_drug_warnings.csv`, `chembl_drug_metabolism.csv`,
@@ -306,7 +309,7 @@ After Wave 1 returns:
 | A GNN foundation | `gnn/train_link_prediction.py`, `data/models/link_prediction/*/model_card.json`, `…/embeddings.pt` | done 2026-09-14 (README). If `embeddings.pt` is absent and D or G is next, re-running needs a venv with torch + PyG | the owner runs `local-llm/gnn/` scripts |
 | B Classical pruning | `subgraph/expand.py`, `subgraph/prune.py` | graph node index or Neo4j; networkx in the venv | `/llm-subgraph-builder` |
 | C Intake | `intake/router.py`, `intake/linker.py` | gold manifest; registry `intake`; Ollama present; name index | `/llm-gold-sets` → `/llm-runtime-setup` → `/llm-model-bakeoff` → `/llm-embedding-index` → `/llm-intake-builder` |
-| D Ranker | `classical_ml/features.py`, `classical_ml/rank.py`, `data/models/*/*/model_card.json` | A's `embeddings.pt` on disk; B done; `chembl_full_scrape`; PubChem descriptors; scikit-learn in the venv | `/llm-analysis-builder` (plan §12 fallback: rule-based, "unsupervised" caveat) |
+| D Ranker | `classical_ml/features.py`, `classical_ml/rank.py`, `data/models/<task>/*/model_card.json` where `<task>` is not `link_prediction` (that card is Phase A's) | A's `embeddings.pt` on disk; B done; `chembl_full_scrape`; PubChem descriptors; scikit-learn in the venv | `/llm-analysis-builder` (plan §12 fallback: rule-based, "unsupervised" caveat) |
 | E Synthesis + verify | `synthesis/generate.py`, `synthesis/verify.py` | gold synthesis fixtures; registry `synthesis`; `peak_gb` ≤ `admissible_need_gb` (plan dependency on D is for real inputs, not to build) | `/llm-synthesis-builder` |
 | F Orchestrator | `pipeline/cli.py`, `pipeline/answer.py`, `pipeline/session.py` | C, D, E done | `/llm-pipeline-builder` |
 | G GNN relevance | `gnn/train_relevance.py`, `gnn/explain.py` | A's artefacts on disk; B and D done | `/llm-subgraph-builder` |
@@ -348,7 +351,7 @@ the ledger and reported as found.
 
 - `local-llm/data/readiness/<stem>/` (creates): the six part files.
 - `local-llm/data/readiness/<stem>.json` (creates): the merged snapshot. `/llm-runtime-setup`
-  reads it in Preconditions and Wave 0; `/llm-build` (plan Design §3) is meant to read it.
+  reads it in Preconditions and Wave 0; `/llm-build` (`docs/todos/todo-local-llm-skills.md` Design §3) is meant to read it.
   Other skills read the ledger. `local-llm/data/readiness/` is not git-ignored. The snapshots are small,
   so tell the user they may stage them or add the directory to `.gitignore`. Their call.
 - `local-llm/docs/build-status.md` (creates or updates): state columns and a log entry with

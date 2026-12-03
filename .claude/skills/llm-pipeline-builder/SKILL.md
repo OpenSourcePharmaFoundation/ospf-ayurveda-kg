@@ -10,7 +10,7 @@ First, reread these files to ensure you have full context:
 2. This skill file
 3. `local-llm/docs/agent-build-conventions.md`. C1, C3–C6, C8–C10, C12, C13, C16, C17 and C20 matter most here. C20 binds the pipeline at **run time**, not only while it is being built
 4. `local-llm/local-ai-network-plan.md` §2 (contracts and session store), §7 (orchestration, the follow-up re-entry table, interfaces), §10 (Phases F and I), §11 (module layout)
-5. Each built slice's `CONTRACT.md` and `schemas.py`: `local-llm/intake/`, `subgraph/`, `classical_ml/`, `synthesis/`, `runtime/`, and `embeddings/` (from `/llm-intake-builder`, `/llm-subgraph-builder`, `/llm-analysis-builder`, `/llm-synthesis-builder`, `/llm-runtime-setup`, `/llm-embedding-index`). Missing ones are expected; stubs stand in
+5. Each built slice's `CONTRACT.md` (and `schemas.py` where it has one): `local-llm/intake/`, `subgraph/`, `classical_ml/`, `synthesis/`, `runtime/`, and `embeddings/` (from `/llm-intake-builder`, `/llm-subgraph-builder`, `/llm-analysis-builder`, `/llm-synthesis-builder`, `/llm-runtime-setup`, `/llm-embedding-index`). Missing ones are expected; stubs stand in
 6. If they exist: `local-llm/config/models.json`, `local-llm/runtime/SERVER.md`, `local-llm/eval/gold/CONTRACT.md` (QueryPlan shape), `local-llm/docs/build-status.md`
 7. The e2e-runner block and "End-to-end declaration" of `.claude/skills/llm-eval/SKILL.md`: it calls this slice's CLI from inside its own gated job
 
@@ -91,6 +91,7 @@ python3 local-llm/tools/compute_lock.py status                   # expect: free
   end-to-end job waits until C, D and E are `done`.
 - **Some tiers built:** `auto` mode binds them and stubs the rest. A turn with a stub is marked
   `stub_tiers: [...]` and is never reported as a real answer.
+- **Server down** (real tiers): start it only with `local-llm/runtime/start_server.sh` (C20.8).
 - **Re-run:** keep every file whose tests pass. When a slice is newly built or its
   `CONTRACT.md` changed, rewrite `BINDINGS.md` (Wave 0). Then relaunch only the tiers-and-stubs
   agent (shims) and the memory reviewer, and re-run the whole test suite.
@@ -206,7 +207,7 @@ call `answer()`, and the API tests that call the CLI run in Wave 2 and 3 integra
   - T4 lists the candidates in five sections.
   - Each stub call appends `{"tier": "T1"|"T2"|"T3"|"T4", "key": <key or null for T1>}` to
     `stubs.CALLS`, and to the file `$OSPF_STUB_CALL_LOG` when it is set.
-- **`fixtures/stub_plans.json`** maps normalised question → RouterOutput-style plan (with
+- **`fixtures/stub_plans.json`** maps normalised question → linked QueryPlan (seeds with `label`/`node_key`, plus
   `is_follow_up`). It holds the base question "Which existing drugs or Ayurvedic compounds
   could be repurposed for oral mucositis?", every Role-table question, and "What about oral
   mucositis again?" (the base plan exactly, marked follow-up). The curcumin question is absent
@@ -287,7 +288,7 @@ Task blocks:
     tags, and `env OSPF_PIPELINE_GATED=1` before the interpreter.
   - `<D>` = max(`p_intake`, `p_synthesis`, `p_embedding`) + `<T23>` + 0.5. `<T23>` is the
     largest `memory_log.jsonl` `peak_gb` whose name starts with `eval-t2-`, `eval-t3-`,
-    `subgraph-` or `analysis-`, else 2. This is `/llm-eval`'s `<D>`.
+    `subgraph-` or `analysis-`, else 2. This follows `/llm-eval`'s `<D>`, with a wider peak search.
   - Real T2 or T3 without a model stage runs `--class c --need-gb <T23 + 0.5>`. All-stub runs
     bare. `<D>` > 12, or gate exit 75: print the reason and exit 75; never loop.
   - Print `STUB` in the header when any tier is a stub.
@@ -418,7 +419,7 @@ whole pipeline. Record it in the ledger. Stub runs prove orchestration only, not
 - `local-llm/pipeline/` (creates): `CONTRACT.md`, `schemas.py`, `loader.py`, `BINDINGS.md`,
   `session.py`, `cachekeys.py`, `reentry.py`, `tiers.py`, `stubs.py`, `runners/`, `answer.py`,
   `guard.py`, `meter.py`, `cli.py`, `api_core.py`, `api.py`, `API.md`, `fixtures/`, `tests/`,
-  and the three review files.
+  and the two review files.
 - `local-llm/data/eval/<date>-pipeline-build/` (creates): `sessions/`, `summary.md` (tier sets
   per turn, wall-clock and tokens per tier, peak GB, local-only result).
 - `local-llm/data/sessions/` is created at run time; suggest the user git-ignores it.
@@ -428,7 +429,7 @@ whole pipeline. Record it in the ledger. Stub runs prove orchestration only, not
   - Append `### <date> — llm-pipeline-builder` with the test result, the bindings, the largest
     peak GB, every refusal or kill, and the local-only result.
 - Tell the user: which tiers are real; the re-entry table as measured; how to ask
-  (`python3 local-llm/pipeline/cli.py ask "…"`, which gates itself); whether FastAPI was
+  (`./venv/bin/python local-llm/pipeline/cli.py ask "…"`, which gates itself); whether FastAPI was
   installed; next, `/llm-eval` (its e2e runner sets `OSPF_PIPELINE_GATED=1`) and the frontend
   hookup with the user's approval; the files ready to stage (C19).
 
