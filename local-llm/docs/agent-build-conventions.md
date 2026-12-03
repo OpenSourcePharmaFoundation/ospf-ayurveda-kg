@@ -205,9 +205,12 @@ state, date, evidence path and exit-criterion result:
 ```markdown
 | Phase | State | Date | Evidence | Exit criterion |
 |---|---|---|---|---|
-| A GNN foundation | done | 2026-09-14 | local-llm/README.md#phase-a-status | beats shortest-path (MRR 0.232 vs 0.030); ties degree |
+| A GNN foundation | done | 2026-09-14 | local-llm/README.md#phase-a-status-2026-09-14 | beats shortest-path (MRR 0.232 vs 0.030); ties degree |
 | B Classical pruning | not started | | | |
 ```
+
+State is one of these, in lower case: `not started`, `ready`, `blocked`, `in progress`,
+`done`, `external`.
 
 Below the table, an append-only log: every skill appends a dated entry when it finishes
 (`### 2026-12-03 — llm-readiness` + 3–6 lines). `llm-readiness` and `llm-build` read it.
