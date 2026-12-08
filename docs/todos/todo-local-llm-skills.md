@@ -1724,3 +1724,16 @@ each, launched in one message)
 **First command for the user:** `/llm-readiness`. It is read-only, runs no gated job and says which skill to run
 next. In practice the order that works today is `/llm-readiness`, then `/llm-gold-sets` and
 `/llm-offload-audit` (no venv needed), then `/llm-runtime-setup` once the user approves the installs.
+
+## Status — 2026-12-07 — coordinator note: llm-analysis-builder left unbuilt
+
+Written by the session supervising the chain, not by a step.
+
+- `llm-analysis-builder` (Tier 3, Phases D and H) is **not built and will not be built by
+  this chain**. Three separate sessions were each ended by a safety classifier before
+  writing it, including one given that skill alone. It is left alone and reported.
+- `llm-build`, `local-llm/docs/skills-index.md` and the README "Skills" section are being
+  written from `docs/prompts/local-llm-skills-orchestrator-2026-12-07-prompt.md` on top of
+  the fourteen skills that exist. `llm-build` treats the absent skill's phases as blocked.
+- `python3 scripts/check_llm_skills.py --expect-all` is expected to keep reporting one
+  error, the missing skill.
