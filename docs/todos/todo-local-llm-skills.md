@@ -1454,3 +1454,95 @@ Written by the session supervising the chain, not by a step.
   `RouterOutput.constraints.min_max_phase` is int or null.
 
 No gated job, model, install, download or server was run in this step.
+
+## Status — 2026-12-07 — step 4b: llm-subgraph-builder
+
+**Delivered**
+- `.claude/skills/llm-subgraph-builder/SKILL.md` (450 lines) covers Tier 2, Phases B and G.
+- Wave 0 writes `local-llm/subgraph/CONTRACT.md`, `schemas.py`, `intent_config.json` and the
+  fixtures: a mini graph from real rows, one plan per intent, a mask, fake pruning gold and
+  predicted rows.
+- Wave 1 has five agents: graph author, expander, pruner, evaluator, contract tester. Wave 2 has two
+  C10 reviewers, including a pruning attacker who wrote no pruning code.
+- Serial B jobs: export, `b-r1`, smoke.
+- G work, only when B and D are done:
+  - Wave 4: a labeller, then the labels job.
+  - Wave 5: label reviewer, trainer and explainer in parallel; then a G code reviewer.
+  - Serial G jobs: c0 → c2, climbing smallest first; g-eval; explain.
+- **Earlier skills changed:**
+  - `llm-eval`: the Phase G row now decides at the builder's `g_budget`. Its rule had been
+    "strictly higher at 500; `not decidable` if PPR-only is 1.0", which can never be met once B
+    passes, because B's pass *is* PPR-only = 1.0 at 500.
+  - `llm-eval`: `eval-t2-G` is sized from `subgraph-g-eval`'s peak, not a torch-free B peak. Its t2
+    runner finds the model via `intent_config.json` `relevance_model`, else `CARD.md`.
+  - `llm-pipeline-builder`: `v2` now also hashes `subgraph/intent_config.json` and
+    `graph_t2_edges.csv`. Without that, a config change or the relevance switch would serve stale
+    `k2` cache.
+  - No conventions conflict was found; the conventions doc and the linter are unchanged.
+
+**Verified**
+- `python3 scripts/check_llm_skills.py --only llm-subgraph-builder` → 0 errors, 0 warnings.
+- `python3 scripts/check_llm_skills.py` (all 14 `llm-*` skills) → 0 errors, 0 warnings.
+- Facts measured in `graph_node_index.csv` and `data/processed/`:
+  - 25,200 nodes; one `Disease` node (OM)
+  - 109 DisGeNET OM genes; 227 compounds directly target one
+  - hub compound counts: TNF 137, CAT 106, IL1B 99
+  - the CSV mirror has no `METABOLIZED_BY`; only DrugBank/TTD drugs carry `TARGETS`
+  - `data/processed/` changed 2026-11-17, after the node index (2026-09-14)
+  - the predictions CSV's join columns.
+- Cold-read: one fresh agent. It found five blockers, all fixed:
+  - **G undecidable:** fixed by `g_budget`, frozen from b-r1's sweep before training.
+  - **Label leakage through message passing:** `mask` is now on every `score_region`, `encode` and
+    `explain`, and training removes `train_mask.json`.
+  - **No way to pass a relevance model:** `build()` and the CLI gained `relevance_model`.
+  - **Rules 2 and 4 underspecified:** now first fit, a unit costs only nodes not yet kept, and the
+    `DropRecord.rule` vocabulary is enumerated.
+  - **Determinism against the schema:** timings moved to a sidecar; `plan_sha1` hashes only intent
+    and seeds.
+- Should-fix items, also fixed:
+  - PPR is now defined: full graph, simple undirected, dangling mass back to the seeds, with a
+    networkx oracle.
+  - `graph.py` uses literal columns and never imports torch.
+  - `SeedNotInGraph` is owned by `schemas.py`; `load_mask` accepts both input shapes.
+  - Unowned fixtures now belong to Wave 0, and `test_export_edges` no longer runs `CsvSource`.
+  - The export SHA-256s are written after the export.
+  - ChEMBL mechanism relations and `INDICATED_FOR` were added to the `find_candidates` rels.
+  - The labels job runs before the trainer is written.
+  - Re-run rules were added, and the footprint-kill re-run sizing is fixed.
+
+**Assumptions**
+- **B is decided by `b-r1` alone, untuned, on all items.** The cold-read estimated only one or two
+  `direct` items; a dev split would be empty, and b-r1 has already exposed every item. A rule change
+  is a new run, noted in the card. This is stricter than `llm-eval`'s "test only if tuned", and
+  consistent with it.
+- **Label edges are masked in every exit evaluation** (the ranking gold's `mask_edges`). Without the
+  mask, rule 1 plus rule 4 keeps every known OM drug, because each is one `TREATS` hop away.
+- **Graph source:** a new export to `local-llm/data/graph/graph_t2_*` via `gnn/export_graph.py`'s
+  `CsvSource`. The tracked `graph_node_index.csv` is never overwritten. Neo4j and GDS are not used
+  (C20.8).
+- **PPR is stdlib**, so Phase B runs without numpy, scipy or networkx; networkx is only a test oracle.
+- **Relevance labels:** non-OM `Indication`/`Therapeutic_Area` seeds with half their drugs masked
+  as targets. Only OM has gene associations, so the regions are drug-centric. A dataset with
+  `blocked: labels` (under 30 train seeds, or no Gene/Protein positives) stops G honestly.
+- **Ownership:**
+  - `subgraph/schemas.py` owns `ScoredSubgraph`, `PruningTrace`, `PredictedEdge`, `Region`,
+    `KeptPath`, `DropRecord` and `SeedNotInGraph`; stdlib dataclasses.
+  - `KeptPath.path` uses the gold pruning-path format, so Tier 3 owns `EvidencePath` and wraps it.
+  - `node_ids` hold graph keys, not Neo4j internal ids.
+- **New `gnn/` files** (`relevance.py`, `train_relevance.py`, `explain.py`, `tests/`) are created
+  at run time; existing `gnn/*.py` files are never edited.
+
+**For later steps**
+- **Step 4c (`llm-analysis-builder`):** read `ScoredSubgraph` from `subgraph/schemas.py`. It gives
+  `node_ppr`, `node_relevance`, `node_hops` (per seed), `provenance.kept_paths` (gold path format),
+  and `embeddings_path` (null in ppr mode: read Phase A's embeddings instead). Edges carry no
+  evidence properties (`pmid`, `gdaScore`), so join them from `data/processed/`. Tier 2 ignores
+  constraints; Tier 3 applies them. Build with the ranking `mask_edges` passed to `build(mask=…)`.
+- **`llm-pipeline-builder`, when run:** T2 binds `prune.build()`; per-intent budgets are in
+  `intent_config.json`. Once `relevance_model` is set, T2 loads the GNN and must be a G-class stage,
+  but its BINDINGS currently treat a model-free T2 as class C. Gate prefix `subgraph-`.
+- **Step 6 (`llm-build`):** subgraph-builder B ← gold-sets only (no model, no runtime); G ← B and D
+  done. It can launch on a fresh checkout alongside readiness, offload-audit, gold-sets and
+  runtime-setup, but it needs the venv for the export.
+
+No gated job, model, install, download or server was run in this step.

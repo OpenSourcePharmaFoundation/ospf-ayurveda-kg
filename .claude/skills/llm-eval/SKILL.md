@@ -32,7 +32,7 @@ class C evaluations and analyse. **You** run every G job, one at a time.
 | D ranking | `local-llm/classical_ml/rank.py` (`/llm-analysis-builder`) | `ranking/held_out_positives.jsonl` | mean rank, Hits@20 | PPR-only, degree-only | every DrugBank/TTD positive that is a graph node ranks ≤ 20 (`chembl_label` reported apart) | C |
 | E synthesis | `local-llm/synthesis/generate.py`, `verify.py` (`/llm-synthesis-builder`) | all 20 `synthesis/fixtures.jsonl` | unverifiable entities and PMIDs | same model, `local-llm/bakeoff/prompts/synthesis_graphrag_july.py` | zero on all 20 | G |
 | F orchestrator | `/llm-pipeline-builder`'s re-entry unit test in `local-llm/pipeline/` | — | follow-ups re-run only changed tiers | — | the test passes | A (bare) |
-| G relevance | the B evaluator with GNN relevance on, `--device cpu` | as B | path recall at equal budget | B's PPR-only | strictly higher; `not decidable` if PPR-only is already 1.0 | G (loads the GNN) |
+| G relevance | the B evaluator with GNN relevance on, `--device cpu` | as B | path recall at equal budget | B's PPR-only | strictly higher at the builder's `g_budget` (`local-llm/subgraph/intent_config.json`), not lower at any sweep budget; `not decidable` if `g_budget` is null | G (loads the GNN) |
 | H other Tier 3 | `local-llm/classical_ml/` `classify.py`, `cluster.py`, `compare.py`, `safety.py` and model cards (`/llm-analysis-builder`) | per card | per card | per card | each has a card and beats its baseline | C |
 | End-to-end | `local-llm/pipeline/cli.py` (`/llm-pipeline-builder`) | `end_to_end/reference_top10.jsonl`, `runnable_now: true` (OM today) | top-k overlap, wall-clock, tokens | the archived remote run | none: a comparison, not a gate | G |
 
@@ -173,8 +173,8 @@ Task blocks:
   - `link-gold` runs the linker, stages 1–2 only, on gold surfaces (C). Run it now.
   - Report intent accuracy (micro and per intent), seed precision/recall, the clarification
     rate, and the keyword baseline on the same split.
-- **t2 runner**: `B` (PPR-only, budget 500) runs now. `G` (relevance on, `--device cpu`) is a
-  G job: request it. Report recall on `direct` items, node and edge counts, and each lost path
+- **t2 runner**: `B` (PPR-only, budget 500) runs now. `G` (relevance on, `--device cpu`, the model from
+  `intent_config.json` `relevance_model`, else the best in `local-llm/subgraph/CARD.md`) is a G job: request it. Report recall on `direct` items, node and edge counts, and each lost path
   with its `PruningTrace` reason. List `absent` and `label_only` items (Palifermin is
   `label_only`); they are not counted. Read Phase A `metrics.json` into `A.json`, MRR first.
 - **t3 runner**: first check that the ranker honoured `MANIFEST.json` `held_out_entities` and the
@@ -252,7 +252,7 @@ each `--class c --need-gb <N> --timeout 1800 --admit-timeout 1800`.
 |---|---|---|---|---|
 | eval-t1-router | g | `python3 local-llm/tools/compute_lock.py run --name eval-t1-router --class g --need-gb <p_intake + 0.5> --timeout 1800 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop <intake tag>" -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 ./venv/bin/python local-llm/eval/tiers/t1_intake.py --stage router --split test --out <R>/t1` | 2–10 min | Rules below |
 | eval-t1-link (stage 3 registered) | g | `python3 local-llm/tools/compute_lock.py run --name eval-t1-link --class g --need-gb <p_embedding + 0.5> --timeout 900 --admit-timeout 600 -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false ./venv/bin/python local-llm/eval/tiers/t1_intake.py --stage link --split test --out <R>/t1` | 1–5 min | Rules below |
-| eval-t2-G (Phase G built) | g | `python3 local-llm/tools/compute_lock.py run --name eval-t2-G --class g --need-gb <eval-t2-B peak + 1> --timeout 1800 --admit-timeout 600 -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 OMP_NUM_THREADS=4 ./venv/bin/python local-llm/eval/tiers/t2_subgraph.py --stage G --split all --out <R>/t2` | 2–10 min | Rules below |
+| eval-t2-G (Phase G built) | g | `python3 local-llm/tools/compute_lock.py run --name eval-t2-G --class g --need-gb <max(eval-t2-B, subgraph-g-eval peak) + 0.5> --timeout 1800 --admit-timeout 600 -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 OMP_NUM_THREADS=4 ./venv/bin/python local-llm/eval/tiers/t2_subgraph.py --stage G --split all --out <R>/t2` | 2–10 min | Rules below |
 | eval-t4-generate | g | `python3 local-llm/tools/compute_lock.py run --name eval-t4-generate --class g --need-gb <p_synthesis + 0.5> --timeout 5400 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop <synthesis tag>" -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 ./venv/bin/python local-llm/eval/tiers/t4_synthesis.py --stage generate --split all --out <R>/t4` | 20–60 min | Rules below |
 | eval-e2e | g | `python3 local-llm/tools/compute_lock.py run --name eval-e2e --class g --need-gb <D> --timeout 3600 --admit-timeout 600 --also-measure ollama --on-exit "ollama stop <intake tag>; ollama stop <synthesis tag>" -- env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1 HF_HUB_OFFLINE=1 OSPF_PIPELINE_GATED=1 ./venv/bin/python local-llm/eval/tiers/e2e.py --split all --out <R>/e2e` | 5–20 min | Rules below |
 

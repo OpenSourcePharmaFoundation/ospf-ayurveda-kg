@@ -165,7 +165,7 @@ call `answer()`, and the API tests that call the CLI run in Wave 2 and 3 integra
   `BINDINGS.md` (500 for stubs). **A stage runs exactly when its key has no cache entry**, and
   downstream keys embed upstream ones. T1 always runs.
 - **Versions:** `cachekeys.versions(mode)` returns `{v2, v3, v4}`: `v2` = SHA-1 of
-  `subgraph/*.py` and `gnn/*.py` plus the size and mtime of `graph_node_index.csv`; `v3` =
+  `subgraph/*.py`, `subgraph/intent_config.json` and `gnn/*.py` plus the size and mtime of `graph_node_index.csv` and `graph_t2_edges.csv`; `v3` =
   `classical_ml/*.py` plus the model-card paths; `v4` = `synthesis/*.py` plus the registry
   `synthesis` tag, digest and `num_ctx`. Each is `"stub"` in stub mode; the seam overrides.
 - **Re-entry** (`reentry.decide(prev_turn, new_plan, prev_analysis) -> Decision {effective_plan,
