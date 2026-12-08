@@ -1737,3 +1737,94 @@ Written by the session supervising the chain, not by a step.
   the fourteen skills that exist. `llm-build` treats the absent skill's phases as blocked.
 - `python3 scripts/check_llm_skills.py --expect-all` is expected to keep reporting one
   error, the missing skill.
+
+## Status — 2026-12-07 — step 6: master orchestrator and index
+
+**Delivered**
+- `.claude/skills/llm-build/SKILL.md` (447 lines): the master orchestrator, with modes `status`
+  (the default), `next`, `phase <letter>`, `all` and `all chain`.
+  - **Flattening (C7):** it launches each skill's own workers, filled from that skill's templates
+    plus a short build-context addendum, packing whole skill-waves into messages of at most six agents.
+  - **Gated queue:** one queue, smallest declared need first, one job at a time, and never during
+    an agent wave. The build stops on the second refusal or kill.
+  - **Ownership:** per-skill roots, a check for prefix collisions, cross-skill Forbidden lines, and
+    shared files edited only at integration.
+  - **Same-round table:** which skills may share a round, and why.
+  - **Chain mode:** it writes a chain file through `/create-chain`, one step per skill, after asking
+    every install question up front. It never launches the chain.
+  - **Absent skills:** it lists `.claude/skills/llm-*/`, and any phase whose builder is absent is
+    `BLOCKED — no builder skill`.
+- `local-llm/docs/skills-index.md`: all sixteen skills in one table (`llm-analysis-builder` shown
+  only as "not built"), the dependency graph, and a "where to start" path beginning with
+  `/llm-build status`.
+- `local-llm/README.md`: a "Skills" section only (11 added lines; no other line changed).
+
+**Where the dependency graph follows the skills, not Design §3** (the skills win):
+- `llm-embedding-index` needs gold-sets and venv packages, not runtime-setup. It loads no Ollama model.
+- `llm-subgraph-builder` Phase B needs gold-sets and the venv, so it cannot run in the very first
+  round as Design §3 suggested. G needs B and D done.
+- `llm-synthesis-builder` needs gold-sets and a registry `synthesis` entry (provisional is enough).
+  It builds on the gold fixtures' `analysis_result` shape, not on D.
+- `llm-pipeline-builder` stub mode needs nothing. `pipe-e2e` needs C, D and E done.
+- `llm-intake-builder` hard-needs the name index (`index only` is enough), as well as gold-sets and
+  runtime-setup.
+- `llm-finetune` and `llm-distill-dataset` are warranted only by a decision record with
+  `meets_exit: false`, not by any bake-off.
+- `llm-eval` needs gold-sets, the registry and at least one built tier.
+
+**Blocked by the missing `llm-analysis-builder`:**
+- D and H: `BLOCKED — no builder skill`.
+- G: blocked (needs D).
+- F: stays `in progress`, stub-proven only.
+- I: can be built, but not finished.
+- J: blocked.
+- `llm-eval` runs no D, H, G or end-to-end evaluation.
+
+**Fresh-checkout path:**
+1. Round 0: readiness alone.
+2. Round 1: gold-sets, offload-audit and runtime-setup.
+3. Then, typically:
+   - embedding-index, subgraph `classical` and bake-off
+   - intake and synthesis (after distill and finetune where `meets_exit: false`)
+   - pipeline and expert-port
+   - eval.
+
+**Cold read.** One fresh general-purpose agent, given only the skill path, reported what `next`
+would launch on this checkout. Round 0 matched the six readiness probes and their owned files
+exactly; round 1 matched the gold, offload and runtime waves. It found no blockers and seven
+should-fix items, all fixed:
+- A failed skill whose files exist no longer counts as `done`: there is a `failed` state.
+- Skills whose own "When it fails" says the outputs still ship (subgraph B, offload-audit) may be
+  continued past.
+- Needs that wait on a user's yes are eligible and asked about, not `waiting` (the old rule deadlocked).
+- Fix waves and between-wave steps are packed explicitly.
+- The worker addendum now allows a skill's one reduced re-run.
+- "Does not fit" now records a result instead of stopping the build. A skill's "stop the queue" is
+  scoped to that skill.
+- The build record's `state`, `returned` and `result` fields, which resuming needs, are now defined.
+
+The nits were fixed too: the `<stem>` rules, foreign versus own `ollama stop`, the shared
+`<date>-keyword-baseline/` directory, the plan-doc path, the bake-off scope, and re-applying the
+D and H rows after readiness. One was not acted on: `general-purpose` stays the worker type, since
+the user's sidekick rule concerns the session's own delegation, not skill workers.
+
+**Verification**
+- `python3 scripts/check_llm_skills.py`: 15 skills, 0 errors, 0 warnings, exit 0.
+- `python3 scripts/check_llm_skills.py --expect-all`: exactly one error,
+  `llm-analysis-builder: expected skill is missing`.
+- No gated job was run, nothing was installed, and no model was loaded.
+
+**Assumptions**
+- A "round" (the skills built together) is distinct from a "wave" (one message, at most six agents).
+  `next` runs one round.
+- Readiness runs alone in round 0. It is a hard precondition of runtime-setup, and its memory
+  verdict sizes later rounds.
+- Chain mode applies when a plan has more than two rounds or more than four skill runs. A chain step
+  is a full session, so it is not flattened.
+- `local-llm/data/build/<stem>.json` is a new small JSON record. Whether to ignore it in git is left
+  to the user.
+
+**For step 7:**
+- Re-run both linter checks.
+- Optionally cold-read `llm-expert-port`, which never had one.
+- Confirm that the index's agent counts still match the skills' tables if any skill changes.

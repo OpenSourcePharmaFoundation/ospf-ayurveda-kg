@@ -9,6 +9,17 @@ against the Neo4j knowledge graph without cloud calls.
 - [`local-ai-network-plan.md`](local-ai-network-plan.md) — the comprehensive plan:
   four-tier architecture, data contracts, per-tier evaluation, roadmap, module layout.
 
+## Skills
+
+The network is built by Claude Code skills, `.claude/skills/llm-*/`. Each one launches
+parallel agents and runs heavy jobs one at a time through the compute gate.
+
+- [`docs/skills-index.md`](docs/skills-index.md): every skill, what it builds, its
+  dependencies, and where to start on a fresh checkout (`/llm-build status`).
+- [`docs/agent-build-conventions.md`](docs/agent-build-conventions.md): the rules every
+  skill follows (C1–C20), including memory safety (C20).
+- `llm-analysis-builder` (Phases D and H) is not built yet, so those phases are blocked.
+
 ## Related documents elsewhere in the repo
 
 - `docs/todos/2026-07-27-local-llm-todo.md` — original GNN + local LLM plan and library choices
