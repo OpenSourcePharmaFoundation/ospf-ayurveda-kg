@@ -1828,3 +1828,93 @@ the user's sidekick rule concerns the session's own delegation, not skill worker
 - Re-run both linter checks.
 - Optionally cold-read `llm-expert-port`, which never had one.
 - Confirm that the index's agent counts still match the skills' tables if any skill changes.
+
+## Status — 2026-12-07 — step 7: verification of the orchestrator
+
+**Verdict: the orchestrator and the index are sound. The feature is not complete.** Fifteen of the sixteen
+skills exist and lint clean. `llm-analysis-builder` (Tier 3, Phases D and H) is not built and was not
+written in this step. `--expect-all` reports exactly that one error.
+
+**Command output (2026-12-07, branch `local-llm-subproject`, before the three fixes below)**
+```
+python3 scripts/check_llm_skills.py
+  checked 15 skill(s): 0 error(s), 0 warning(s)                      exit=0
+python3 scripts/check_llm_skills.py --expect-all
+  ERROR llm-analysis-builder: expected skill is missing
+  checked 15 skill(s): 1 error(s), 0 warning(s)                      exit=1
+python3 local-llm/tools/compute_lock.py selftest
+  all checks passed (18/18 log lines; 19 s; largest footprint 0.31 GB, the deliberate 300 MB allocation)
+python3 local-llm/tools/compute_lock.py status
+  free   (probe: available 15.6 GB, pressure normal, swap used 7.97 GB, 0 declared running, admissible 12.0 GB)
+grep -L 'C20' .claude/skills/llm-*/SKILL.md                          -> nothing
+grep -n 'compute_lock.py run' .claude/skills/llm-*/SKILL.md | grep -v -- '--need-gb'   -> nothing
+ls -d .claude/skills/llm-*/ | wc -l                                  -> 15
+git status --short                                                   -> only the two untracked chain files under docs/prompts/
+```
+After the fixes the linter was re-run: 0 errors, 0 warnings, and `--expect-all` still exits 1 with the same
+single error. `llm-build` is 448 lines (limit 450).
+
+**Checked by reading** (`llm-build`, the index and the README section, against the fourteen other skills'
+Preconditions and `agent-build-conventions.md`)
+1. *Dependency graph vs Preconditions.* Every row for the other thirteen builders agrees with that skill's own
+   Preconditions: hard needs, soft needs, scope names (`classical`, `index only`, `stub`, `top N`, `phase <X>`)
+   and "done" files. The index table and graph agree with `llm-build`. Disagreements found:
+   - **`llm-distill-dataset`:** `llm-build` and the index called a `meets_exit: false` record a hard need. The skill's
+     own Preconditions have no such rule. It builds with gold-sets alone and only warns "speculative" if no decision
+     record exists. This is a scheduling policy of `llm-build`, a sensible one. **Fixed by relabelling it** as
+     build policy in both documents, so the graph no longer claims to come from the skill's Preconditions.
+   - **`llm-eval`:** its Preconditions require `./venv`, which the `llm-build` row and the index row omitted.
+     **Fixed** (both).
+   - Not a disagreement, noted: `llm-subgraph-builder` lists `networkx` in its Preconditions as a PPR test oracle
+     only, so it is not a hard need, and `llm-build` is right to leave it out.
+2. *Absent skill.* Honest. Phases D and H are `BLOCKED — no builder skill`; the Guardrails forbid inventing,
+   sketching or stubbing the missing skill or writing `local-llm/classical_ml/`. Downstream skills run only in the
+   forms their own text allows: subgraph `classical` (its G scope needs B and D), pipeline `stub`/`auto` with T3 a
+   stub and `pipe-e2e` never queued (the skill runs it only when C, D and E are done), eval `phase <X>` for built
+   phases only (never D, H, G or end-to-end), expert-port with a local minimal rule where a tier module is absent
+   (its own text says so), synthesis on the gold fixtures' dict shape. Confirmed against each skill's text.
+3. *Memory safety (C20).* One queue, smallest declared need first, one job at a time, never during an agent wave;
+   the gate command shape and both worked examples carry `--class`, `--need-gb`, `--timeout` and `--admit-timeout`
+   (and `--on-exit` for Ollama); at most six agents per wave; a build-wide counter stops the build on the second
+   gate exit 75 or 99, and at once for a swap, pressure or low-memory kill; the round ends with `status`,
+   `ollama ps` and two `pgrep` checks. **One defect, fixed:** queue rule 1 probed memory only before waves "whose
+   agents run gated C jobs". It now probes before every wave and between jobs, as the Design and C20.1 say.
+4. *Flattening (C7).* Holds. `llm-build` launches each skill's workers itself (never `fork`, never an agent that
+   runs a skill), packs whole skill-waves into messages of at most six, checks owned paths pairwise for collisions
+   and prefix collisions, appends cross-skill Forbidden lines, keeps shared files for integration, and has a
+   "Which skills may share a round" table. The table is consistent with the graph: every skill that hard-needs
+   another is excluded from its round. The round-1 packing (6; 6; 3+3; 4+2; 1) matches the gold, offload and
+   runtime wave sizes.
+5. *Chain mode.* Writes `docs/prompts/llm-build-<date>-prompt.md` through `/create-chain`, asks every C14 question
+   first, writes no step for an absent skill, and says "Do not launch it. Do not commit the chain file."
+6. *Paths.* Everything `llm-build` and the index present as existing today exists: the conventions doc, the network
+   plan, `compute_lock.py`, `check_llm_skills.py`, `graph_node_index.csv`, `local-llm/gnn/`, this plan doc, and
+   every markdown link in the index and README section. Every other path missing today is another skill's output
+   and is described as created by it (`build-status.md`, `offload-backlog.md`, `models.json`, `intake/`,
+   `pipeline/`, `runtime/`, `subgraph/CARD.md`, and so on).
+7. *README.* `git log -p -1 -- local-llm/README.md` (`52c97cd`) shows 11 added lines forming one "Skills" section
+   and no other change.
+
+**Fixed in this step** (three small wording defects, in `.claude/skills/llm-build/SKILL.md` and
+`local-llm/docs/skills-index.md`): the probe-before-every-wave rule, the distill policy label, and the venv in the
+eval rows. No other skill was changed.
+
+**Assumptions**
+- The distill relabel is the smaller fix. The alternative, dropping the `meets_exit` rule so `llm-build` builds
+  datasets on a bare checkout, is a policy change for the owner; speculative datasets are what the rule avoids.
+- "Probe before each wave" is read as every agent wave, including read-only ones (the probe is a few `sysctl` calls).
+- The index's agent counts (largest wave / total) were spot-checked only for gold, offload and runtime, whose
+  wave sizes sum correctly (10, 9 and 6). The other rows were not re-counted against each skill's table.
+
+**Still open** (not fixed here)
+1. **`llm-analysis-builder` is not built** (Tier 3, Phases D and H). It must own `AnalysisResult` and meet the
+   hand-offs under steps 4a, 4b and the first step-6 attempt. Until it exists, D, H and G are blocked, F stays
+   `in progress` on stubs, I cannot be finished and J is blocked.
+2. `llm-expert-port` has had no independent cold-read.
+3. The C17 owner decision about `predictions-final.json` in `llm-gold-sets` (step 7 item 4 of 2026-12-07) is unchanged.
+4. Nothing has been run end to end. No model, install, download or server was run in this step; the only gated jobs
+   were the self-test's own, in a temporary ledger. `local-llm/data/build/*.json` is a new file type, and whether
+   to git-ignore it is the owner's call.
+
+**First command for the owner:** `/llm-build status`. It is read-only, writes nothing, lists which skills exist,
+shows the phase table with D and H blocked, and names the next round (on this checkout, `llm-readiness` alone).

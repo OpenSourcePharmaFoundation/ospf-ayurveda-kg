@@ -61,13 +61,13 @@ once. "Done" is the file check that says the skill has already run.
 | `llm-embedding-index` (`full`; `index only` if the encoder is refused) | gold-sets; `./venv` with numpy, sentence-transformers, rapidfuzz (yes) | — | `name_index.jsonl` + `embedding-model` decision record |
 | `llm-subgraph-builder` (`classical`) | gold-sets; `./venv` with torch, PyG, pandas (yes) | — | `local-llm/subgraph/CARD.md` |
 | `llm-model-bakeoff` (both roles, or the one without a `*-model-selection-<role>.md`) | gold-sets; runtime-setup (client, registry, venv) | — | `*-model-selection-<role>.md` per role |
-| `llm-distill-dataset` (the role's task) | gold-sets; **a decision record with `meets_exit: false`** (else not warranted) | — | `dataset_card.json` for the task |
+| `llm-distill-dataset` (the role's task) | gold-sets. *Build policy, not the skill's own rule (it only warns "speculative")*: **a decision record with `meets_exit: false`**, else not warranted | — | `dataset_card.json` for the task |
 | `llm-finetune` (the role) | bake-off `meets_exit: false`; distill dataset for it; `mlx_lm` in the venv (yes) | — | "Fine-tune" section in that decision record |
 | `llm-intake-builder` (`full`) | gold-sets; runtime-setup (`intake` entry); the name index (`index only` is enough); rapidfuzz | bake-off; finetune if `intake` is `meets_exit: false`; the `embedding` entry (stage 3) | `local-llm/intake/CARD.md` |
 | `llm-synthesis-builder` (`full`) | gold-sets; runtime-setup (`synthesis` entry) | bake-off; finetune if `synthesis` is `meets_exit: false` | `local-llm/synthesis/CARD.md` |
 | `llm-expert-port` (`top 5`) | offload-audit | runtime-setup + synthesis-builder (narratives); RDKit (yes) | `local-llm/experts/ROUTING-PROPOSAL.md` |
 | `llm-pipeline-builder` (`stub` if no tier built, else `full`) | — | every reachable tier builder | the Phase F test passed (ledger entry) |
-| `llm-eval` (`phase <X>` per built phase) | gold-sets; `local-llm/config/models.json`; ≥ 1 built tier | everything it measures | `summary.json` newer than every slice change |
+| `llm-eval` (`phase <X>` per built phase) | gold-sets; `local-llm/config/models.json`; ≥ 1 built tier; `./venv` (adapters import builder code) | everything it measures | `summary.json` newer than every slice change |
 
 Differences from that plan doc's graph (recorded in its step 6 status):
 - Embedding-index does not need runtime-setup.
@@ -326,8 +326,9 @@ Two of today's queue entries, for instance:
 | eval | `eval-t1-router` → `eval-t1-link`, `eval-t4-generate` (g); C runs by its agents | c, g | its dependency order; never `eval-e2e`, `eval-t2-G` or t3 today |
 
 **Queue rules.**
-1. **Probe first (C20.1).** Before the first job, and before every agent wave whose agents run gated
-   C jobs, run `python3 local-llm/tools/compute_lock.py probe`. Critical pressure means stop the
+1. **Probe first (C20.1).** Before the first job, before **every** agent wave (agents' own gated C
+   jobs and the machine's other load both count) and between jobs (rule 4), run
+   `python3 local-llm/tools/compute_lock.py probe`. Critical pressure means stop the
    build. If a job does not fit (available < need + 2), apply rule 4's "does not fit". If **no** ready
    job of any skill fits, stop the build. Either way, name what holds memory from `largest_processes`.
    When a skill says "stop the queue", stop that skill's jobs only; the other skills' jobs go on.
