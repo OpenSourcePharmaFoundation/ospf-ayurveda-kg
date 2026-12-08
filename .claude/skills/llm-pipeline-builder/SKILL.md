@@ -286,12 +286,12 @@ Task blocks:
     re-execute through the gate. Use `--class g --need-gb <D> --timeout 1800
     --admit-timeout 300 --also-measure ollama`, an `--on-exit` that stops both registered
     tags, and `env OSPF_PIPELINE_GATED=1` before the interpreter.
-  - `<D>` = max(`p_intake`, `p_synthesis`, `p_embedding`) + `<T23>` + 0.5. `<T23>` is the
-    largest `memory_log.jsonl` `peak_gb` whose name starts with `eval-t2-`, `eval-t3-`,
-    `subgraph-` or `analysis-`, else 2. This follows `/llm-eval`'s `<D>`, with a wider peak search.
-  - Real T2 or T3 without a model stage runs `--class c --need-gb <T23 + 0.5>`. All-stub runs
-    bare. `<D>` > 12, or gate exit 75: print the reason and exit 75; never loop.
-  - Print `STUB` in the header when any tier is a stub.
+  - `<D>` = max(`p_intake`, `p_synthesis`, `p_embedding`) + `<T23>` + 0.5 (as `/llm-eval`). `<T23>` is
+    the largest `eval-t2-*`, `eval-t3-*`, `subgraph-*` or `analysis-*` `peak_gb` in the log, else 2.
+  - Real T2 or T3 with no model stage runs `--class c --need-gb <T23 + 0.5>`; all-stub runs bare.
+    T2 is a model stage when `subgraph/intent_config.json` sets `relevance_model` (the GNN loads):
+    take the class `g` self-gate above, never the `c` row. `<D>` > 12 or gate exit 75: print the
+    reason, exit 75, never loop. Print `STUB` in the header when any tier is a stub.
 - **API**: `api_core.py` holds plain functions. `ask(session_id, question)` runs `cli.py ask`
   as a subprocess without `OSPF_PIPELINE_GATED`, so each request gates itself and the server
   loads no model. Also `create_session()`, `get_session()`, and `get_artifact()` with path

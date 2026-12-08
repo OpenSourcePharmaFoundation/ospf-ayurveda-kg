@@ -1546,3 +1546,181 @@ No gated job, model, install, download or server was run in this step.
   runtime-setup, but it needs the venv for the export.
 
 No gated job, model, install, download or server was run in this step.
+
+## Status — 2026-12-07 — step 6: master orchestrator and index (could not proceed, second attempt)
+
+**Stopped at the precondition check. This section is the only change. It is left uncommitted.**
+
+- `ls .claude/skills/ | grep '^llm-'` lists **14** skills. Step 6 needs 15. The one missing is
+  **`llm-analysis-builder`** (Tier 3, Phases D and H, step 4c). There is no directory for it,
+  and no commit after `b000816` (step 4b).
+- **Step 4c's session ended early, a third time.** Its job, "[C] Local LLM skills final [3/5]
+  Step 4c Analysis builder skill", started at 03:16:57 UTC on 2026-12-08 (evening of 2026-12-07
+  local time). Its last timeline entry, at 03:18:26, was "reading gold-set contracts before
+  writing llm-analysis-builder". After that it was `stopped`, with no result line, no output and
+  about 8k tokens used. This matches the two earlier step 4 sessions, which both ended before
+  writing anything. Step 4a and 4b, run as separate sessions, did complete.
+- `python3 scripts/check_llm_skills.py --expect-all` exits 1 with 3 errors:
+  `llm-analysis-builder` and `llm-build` are missing, and so is
+  `local-llm/docs/skills-index.md`. Without `--expect-all`, the 14 existing skills lint clean
+  (0 errors, 0 warnings).
+- As the step instructions say, this step did **not** write `llm-analysis-builder`. It did not
+  write `llm-build`, the skills index or the `local-llm/README.md` section either. `llm-build`'s
+  dependency graph and flattened waves must come from all fifteen `Preconditions` and Parallel
+  Agent Plan sections. Tier 3 is also the node that D, H, G (subgraph-builder's G needs D),
+  pipeline T3 binding and eval's t3 all depend on. Nothing was committed.
+
+**What re-running needs**
+1. Get `llm-analysis-builder` written and committed, linting clean with
+   `python3 scripts/check_llm_skills.py --only llm-analysis-builder`. Step 4c is in
+   `docs/prompts/local-llm-skills-final-2026-12-07-prompt.md` (`## Step 4c`). The chain has
+   failed three times on a step 4 session that stops before writing, so step 4c may need to be
+   written in an interactive session instead of by chain. The coordinator note says a builder
+   still missing after this chain is "reported as not built". If the owner instead wants
+   `llm-build` written over 14 skills, with Tier 3 marked "not built", that is a decision for
+   the owner. This step's instructions forbid it.
+2. Step 4c must meet the hand-offs already recorded:
+   - consume `QueryPlan` (`intake/schemas.py`) and `ScoredSubgraph` (`subgraph/schemas.py`);
+     own `EvidencePath`, wrapping `KeptPath`
+   - apply constraints using `chembl_approved_drugs.csv` `natural_product`, `max_phase` and
+     `withdrawn_flag`
+   - join edge evidence (`pmid`, `gdaScore`) from `data/processed/`
+   - honour `MANIFEST.json` `held_out_entities` and `mask_edges`
+   - use the gold `analysis_result` dict shape
+   - `--device cpu` / `n_jobs`
+   - use the gate-name prefix `analysis-`
+3. Then re-run this step 6 unchanged. The notes the earlier step 6 attempt recorded still apply,
+   plus the step 4a and 4b orderings:
+   - intake-builder ← gold-sets + runtime-setup + embedding-index name index
+   - subgraph-builder B ← gold-sets only; subgraph-builder G ← B and D done
+
+No gated job, model, install, download or server was run in this step.
+
+## Status — 2026-12-07 — step 7: final verification
+
+**Verdict: the feature is not complete and cannot be called working.** Fourteen of the sixteen skills exist,
+lint clean and read as usable. `llm-analysis-builder` (step 4c) and `llm-build` (step 6) were never written,
+and neither were `local-llm/docs/skills-index.md` and the "Skills" section of `local-llm/README.md`.
+`python3 scripts/check_llm_skills.py --expect-all` exits 1 for that reason. This step did not write them: a
+missing skill is larger than a small defect (step 7 rule), and `llm-build`'s dependency graph has to come from
+all fifteen others.
+
+**Command output (2026-12-07, branch `local-llm-subproject`)**
+```
+python3 scripts/check_llm_skills.py --expect-all
+  ERROR llm-analysis-builder: expected skill is missing
+  ERROR llm-build: expected skill is missing
+  ERROR support: local-llm/docs/skills-index.md is missing
+  checked 14 skill(s): 3 error(s), 0 warning(s)          exit=1
+python3 scripts/check_llm_skills.py        (after this step's fixes)
+  checked 14 skill(s): 0 error(s), 0 warning(s)          exit=0
+python3 local-llm/tools/compute_lock.py selftest
+  all checks passed: 17 checks, 19 s, largest footprint 0.31 GB (the deliberate 300 MB allocation)
+python3 local-llm/tools/compute_lock.py probe
+  total 24.0 GB, available 16.08 GB (memory_pressure), pressure 1 normal, swap 7.99 of 9.0 GB used,
+  0 running jobs, admissible_need_gb_now 12.0. Largest: Virtualization VM 2.82 GB, Chrome 0.80 GB.
+python3 local-llm/tools/compute_lock.py status
+  free
+grep -L 'C20' .claude/skills/llm-*/SKILL.md                      → nothing (all 14 cite C20)
+grep -n 'compute_lock.py run' .claude/skills/llm-*/SKILL.md | grep -v -- '--need-gb'   → nothing
+ls -d .claude/skills/llm-*/ | wc -l                              → 14 (expected 16)
+git status --short (before edits)                                → M this plan doc; ?? docs/prompts/local-llm-skills-final-2026-12-07-prompt.md
+git log --oneline -3                                             → b000816 subgraph-builder, 8bd241c intake-builder, 3f19576 plan note
+```
+`git diff --stat 5e3dbc3..HEAD` touches more than the expected list. The extra files are the owner's own commits,
+not chain output: `a4c9884` (retinopathy paper under `data/reports/…/diabetic-retinopathy/…/export/paper/`,
+`scripts/export_paper/`, `docs/todos/todo-retinopathy-paper-fixes.md`), `aa989cc` (repo-root `README.md`), and the
+chain prompt files under `docs/prompts/`. Everything else is `.claude/skills/llm-*`, `local-llm/docs/`,
+`local-llm/tools/`, `local-llm/data/.gitignore`, `scripts/check_llm_skills.py` and this plan doc, as expected.
+`local-llm/README.md` is untouched, since the Skills section was never written.
+
+**Checked by reading** (conventions doc, the gate, and every skill's Role, Preconditions, wave table, Serial
+Compute and Guardrails; four sidekick agents did the path-existence audit, one group of three or four skills
+each, launched in one message)
+1. *Paths claimed to exist.* All four audits found no false "exists today" claim. Every absent path is another
+   skill's output, and the Preconditions say "else /llm-…". Spot checks passed: `graph_node_index.csv` has 25,200
+   nodes; `QUERY_PATTERNS` at line 148; `SYSTEM_PROMPT` at 303 and `USER_PROMPT_TEMPLATE` at 321; the line ranges
+   `llm-expert-port` cites in `drug-discovery-pipeline` (97–116) and `disease-explorer` (31–142, 374–396); the
+   expert skills' line counts.
+2. *Ownership.* `QueryPlan` is owned by `llm-intake-builder`, `ScoredSubgraph` by `llm-subgraph-builder`, `Answer`
+   by `llm-synthesis-builder`, and `RouterOutput`'s JSON shape by `llm-distill-dataset`. **`AnalysisResult` has no
+   owning skill today**: `llm-synthesis-builder`, `llm-subgraph-builder`, `llm-eval`, `llm-pipeline-builder` and
+   `llm-readiness` all name `/llm-analysis-builder` as the owner, so they fall back to the gold fixtures' dict
+   shape. No two skills create the same file with different contracts.
+3. *Dependency graph.* `llm-build` and the skills index do not exist, so there is nothing to compare. The fourteen
+   Preconditions agree with each other and with the plan's graph, with two deliberate departures that the skills
+   state: `llm-embedding-index` needs no runtime (it loads no Ollama model), and `llm-subgraph-builder` Phase B
+   needs only gold sets.
+4. *Producer/consumer formats.* Consistent for the gold sets and `MANIFEST.json` (`items`, `retired`,
+   `test_split_keys`, `held_out_entities`, `mask_edges`), the registry key `peak_gb` (51 uses; the only other key is
+   runtime-setup's `peak_measured_at_num_ctx`), `config/models.json`, dataset directories (`intake_router`,
+   `synthesis_style`, `rubric_explain`, `relevance`), `name_index.jsonl`, `intent_config.json` and `calls.jsonl`.
+5. *Commits, holdout, bare commands, installs.* No skill tells its reader to commit (the one `git add` hit is
+   readiness's forbidden list). No skill reads `data/holdout/`, `processed-blinded-*` or `UNBLINDING*`. A scan of
+   fenced blocks found no `ollama run|serve`, `mlx_lm` or trainer command outside the gate; the two `mlx_lm`
+   hits are a version check and a `pgrep`. Every install or venv step asks first (C14).
+5a. *Memory safety.* `compute_lock.py` was read against Design §4 and matches it: admission rules (a)–(d), the
+   five watchdog conditions with process-group SIGTERM then SIGKILL, exit 75 and 99, `--on-exit` in a `finally`,
+   ledger reclaim, the memory log, and no force flag. The self-test exercises each of them. In all 14 skills:
+   every gate command has `--class`, `--need-gb` and `--timeout`; every Ollama gate command has `--on-exit`
+   (scripted check, no exceptions); sizes climb smallest-first from `memory_log.jsonl`; a refusal or kill leads
+   to one measured re-declaration or a report, never a retry loop or a bare run; each probes first and ends with
+   `status` free, `ollama ps` empty and `pgrep` clean (the four no-model skills say "None" and still cite C20).
+6. *Waves, templates, C9.* Every skill has written-out templates and the C9 keys. Thirteen have a wave of three
+   or more parallel agents; `llm-expert-port` shows two in its table because the porters are written `×1–5`, and
+   its default top-5 batch makes six.
+7. *Project specificity.* All 14 use real files, node keys and measured counts.
+
+**Fixed in this step** (both in the commit)
+- `llm-expert-port`: the leave-nothing-behind `memory_log.jsonl` read was unguarded and would crash when the
+  narrative step is skipped and no gated job ran. It now has `[ -f … ] &&`, as in `llm-pipeline-builder`. The
+  other skills read the log only after a gated job, and a refusal is logged too.
+- `llm-pipeline-builder`: T2 never accounted for a GNN. Once `subgraph/intent_config.json` sets `relevance_model`,
+  `prune.build()` loads a model, and the skill would still have gated it as class C. T2 is now a model stage
+  that takes the class `g` self-gate (the open item recorded at step 4b). The same edit tightened the `<D>`
+  bullet to stay at the 450-line cap.
+
+**Still wrong or open** (not fixed here)
+1. **`llm-analysis-builder` is not written** (Tier 3, Phases D and H). Step 4c's session has ended early three
+   times. It must meet the hand-offs recorded under steps 4a, 4b and 6 above, including owning `AnalysisResult`.
+   Write it in an interactive session.
+2. **`llm-build`, `local-llm/docs/skills-index.md` and the README "Skills" section are not written** (step 6).
+   Run step 6 once item 1 is done, then re-run only the changed parts of this step. A rerun should also confirm
+   the `--expect-all` exit.
+3. **`llm-expert-port` has had no independent cold-read** (its step-5 reader was stopped by the API before it
+   reported). Run one.
+4. **Owner decision on C17:** `llm-gold-sets` deliberately reads
+   `data/reports/disease-explorer/diabetic-retinopathy/2026-10-05/scoring/predictions-final.json`, for a
+   `runnable_now: false` end-to-end reference. The path is not on the C17 list (`holdout/`, `processed-blinded-*`,
+   `UNBLINDING*`) and is the pipeline's blind prediction, not a score, but the same run holds `score-final.json`
+   and `BENCHMARK-RESULT.md`, and `llm-offload-audit` and `llm-distill-dataset` exclude the whole run. I did not
+   open it, and left the exception in place. Dropping it from `goldlib.is_forbidden` and the Preconditions
+   would make the three skills agree.
+5. Nits, left alone: `llm-pipeline-builder` and `llm-subgraph-builder` sit at the 450-line cap; the conventions doc
+   is 363 lines (target 200–350); C17 cites `…/diabetic-retinopathy/BENCHMARK-RESULT.md`, while the file is under
+   `2026-10-05/`; C11 calls `local-llm/data/models/` an "existing convention", though it is absent on this
+   checkout; `llm-expert-port`'s hard `ls offload-backlog.md` precondition fails until `/llm-offload-audit` runs
+   (by design).
+6. Nothing has been run end to end. No model, install, download or server was run in this step; the only gated
+   jobs were the self-test's own, in a temporary ledger.
+
+**One-line verdict per skill**
+- `llm-readiness` (380): ready, read-only, no gated job; its "sixteen skills" count tolerates absent ones as `not written`.
+- `llm-runtime-setup` (390): ready; every load gated, smallest first, one retry rule per exit code.
+- `llm-offload-audit` (383): ready; document only; excludes the retinopathy run.
+- `llm-gold-sets` (337): ready; one C17 decision pending (item 4).
+- `llm-distill-dataset` (326): ready; leakage rules tie to `MANIFEST.json`; no model.
+- `llm-embedding-index` (326): ready; needs a venv, and asks first.
+- `llm-model-bakeoff` (383): ready; "does not fit" is a recorded result.
+- `llm-finetune` (368): ready; c0 measures, later configs are projected, and export steps are capped at 12 GB.
+- `llm-eval` (362): ready; evaluation never "reduces", it reports `not evaluated`.
+- `llm-intake-builder` (449): ready (Tier 1).
+- `llm-subgraph-builder` (450): ready (Tier 2, Phases B and G); G needs D, which needs the missing skill.
+- `llm-synthesis-builder` (450): ready (Tier 4); uses the gold dict shape until `AnalysisResult` has an owner.
+- `llm-pipeline-builder` (450): ready after the T2 fix; stub mode runs bare.
+- `llm-expert-port` (386): ready after the log guard; never cold-read (item 3).
+- `llm-analysis-builder`: **not built.** `llm-build`: **not built.**
+
+**First command for the user:** `/llm-readiness`. It is read-only, runs no gated job and says which skill to run
+next. In practice the order that works today is `/llm-readiness`, then `/llm-gold-sets` and
+`/llm-offload-audit` (no venv needed), then `/llm-runtime-setup` once the user approves the installs.

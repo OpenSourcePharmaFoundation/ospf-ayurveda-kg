@@ -305,7 +305,7 @@ batch serially, with one model:
 ollama ps                                             # expect: no model listed (between the two jobs too)
 python3 local-llm/tools/compute_lock.py status        # expect: free
 pgrep -fl 'local-llm/'                                # expect: nothing
-python3 -c "import json;[print(r['name'],r.get('peak_gb'),r.get('duration_s'),r.get('exit'),r.get('kill_reason') or r.get('refused_reason')) for r in map(json.loads,open('local-llm/data/runtime/memory_log.jsonl')) if r['name'].startswith('expert-')]"
+[ -f local-llm/data/runtime/memory_log.jsonl ] && python3 -c "import json;[print(r['name'],r.get('peak_gb'),r.get('duration_s'),r.get('exit'),r.get('kill_reason') or r.get('refused_reason')) for r in map(json.loads,open('local-llm/data/runtime/memory_log.jsonl')) if r['name'].startswith('expert-')]"   # absent when no gated job ran
 ```
 
 ## Integration and Verification
