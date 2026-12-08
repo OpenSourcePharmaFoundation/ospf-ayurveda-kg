@@ -66,7 +66,14 @@ end
 -- ---------------------------------------------------------------------------
 
 local MIN_WEIGHT = 7   -- characters; keeps "#"-style columns from collapsing
-local MAX_WEIGHT = 60  -- characters; stops one very long cell from starving the rest
+local MAX_WEIGHT = 40  -- characters; stops one very long cell from starving the rest.
+                       -- At 60 the prose column of Tables 8 and 9 took >50% of the
+                       -- grid and squeezed "Margin"/"Time" to ~0.45in in Word.
+
+-- A table with no more than this many body rows is kept whole on one printed page.
+-- Six covers every short table in the paper (Figure 1 and Tables 2-7) and leaves the
+-- three genuinely long ones (Tables 1, 8, 9) free to break, since they must.
+local WHOLE_PAGE_MAX_ROWS = 6
 
 local function cell_len(cell)
   return #stringify(cell.contents)
@@ -97,9 +104,9 @@ local function column_weights(tbl)
   local weights, total = {}, 0
   for i = 1, ncols do
     local avg = count[i] > 0 and (sum[i] / count[i]) or MIN_WEIGHT
-    -- A column must be at least wide enough for its longest unbreakable word.
-    local w = math.max(avg, longest_word[i], MIN_WEIGHT)
-    w = math.min(w, MAX_WEIGHT)
+    -- Cap the average first, then apply the longest-unbreakable-word floor, so a
+    -- column is never capped below the width of a word that cannot be broken.
+    local w = math.max(math.min(math.max(avg, MIN_WEIGHT), MAX_WEIGHT), longest_word[i])
     weights[i] = w
     total = total + w
   end
@@ -117,6 +124,13 @@ function Table(tbl)
     -- Let the browser size columns from content.
     for _, spec in ipairs(tbl.colspecs) do
       spec[2] = nil
+    end
+    -- Short tables get a class the print stylesheet uses to keep them whole, so a
+    -- six-row table cannot leave its header and one row stranded at a page foot.
+    local rows = 0
+    for _, body in ipairs(tbl.bodies) do rows = rows + #body.body end
+    if rows > 0 and rows <= WHOLE_PAGE_MAX_ROWS then
+      tbl.attr.classes:insert("table-whole")
     end
     return tbl
   end

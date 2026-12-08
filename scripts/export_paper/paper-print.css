@@ -53,6 +53,9 @@ h2 { font-size: 11.5pt; margin: 1.2em 0 0.4em; }
 h3 { font-size: 10.5pt; margin: 1em 0 0.3em; }
 
 p { margin: 0 0 0.65em 0; text-align: left; orphans: 3; widows: 3; }
+/* List items fragment too: without this a reference entry can leave a single
+   trailing line ("PMID 41485550.") alone at the top of the next page. */
+li { orphans: 2; widows: 2; }
 
 sub, sup { line-height: 0; }
 
@@ -72,6 +75,11 @@ caption { caption-side: top; text-align: left; }
 thead { display: table-header-group; }   /* repeat header if a table spans pages */
 tfoot { display: table-footer-group; }
 tr { break-inside: avoid; page-break-inside: avoid; }
+
+/* Short tables (class added by paper.lua from the row count, never from prose)
+   move whole to the next page rather than strand a header plus one row at a
+   page foot. Long tables are left to break and repeat their header. */
+table.table-whole { break-inside: avoid; page-break-inside: avoid; }
 
 th, td {
   border: 0.5pt solid #9aa7b4;

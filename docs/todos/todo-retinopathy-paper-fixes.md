@@ -872,3 +872,191 @@ is, as expected, not visible in the docx: that is Step 5's job.
 - Tilde subscripts survive to PDF via HTML (`<sub>`), as does the Unicode set, so Step 5 should
   see no raw tildes; the 14 `~` that do appear in the PDF are intentional.
 - Line numbers in `PAPER.md` have shifted by +4 after the Figure 1 box (new div fences).
+
+---
+
+## Status — 2026-12-07 — step 7: independent adversarial audit of steps 1–6
+
+Steps 1–6 were each verified by the same pass that performed them, in this document. That is
+self-report, not verification. This pass re-checked all twenty issues with ten read-only
+subagents, each given the **source note** as its authority and told explicitly that the status
+sections above are not evidence. A single writer held edit authority on `PAPER.md`; the agents
+reported and did not edit.
+
+Agents and their skills: `literature-reviewer` (references), `admet-predictor` (exposure
+model), `target-profiler` (expression and genetics), `pathway-analyst` (FGF21 relay and efflux
+axis), `sar-analyst` (ligand design), `safety-pharmacologist` (safety framing and hazard
+language), `candidate-ranker` (Figure 1 and Table 8), `clinical-feasibility-assessor`
+(Table 9 and the experimental programme), `avoid-ai-writing` (prose), and one production agent
+(E1–E6, PDF and DOCX internals).
+
+Triage rule applied, unchanged from the plan: transcription errors, arithmetic errors and
+internal contradictions were corrected; anything that would require inventing a number or
+re-deriving the science was **flagged below and left in place**.
+
+### Convergent findings — independently reported by two or more agents
+
+These carry the most weight, because the agents did not see each other's work.
+
+| Finding | Agents | Disposition |
+|---|---|---|
+| "4.5 log median-versus-median" contradicts the paper's own Tables 3 and 8, which both give 4.18 | 2 | Fixed → "4.2 median-versus-median (15,000 nM against 1.0 nM)", retagged `[M]` → `[C]` |
+| Table 8's pChEMBL column mixes one **median** (fenofibric acid 4.82) with seven best-measured **maxima**, and the asymmetry runs in the direction that widens the gap between rows 1 and 3 | 3 | Fixed → header now says "best measured"; caption gives every median |
+| FIELD and ACCORD-Eye, the paper's foundational premise, were cited nowhere in the reference list | 3 | Fixed → added as refs [19] and [20], PMIDs 17988728 and 20587587, both resolved against NCBI E-utilities |
+| §4.1's "explained by none of the four proposed limbs" contradicts its own next clause, resolution (i) | 2 | Fixed → names the excluded limb; the systemic limb now "survives by elimination rather than by positive evidence" |
+| "the most robust conclusion in this work" ranks an `[R]`-anchored inference above the paper's `[M]`-graded power-bounded null | 2 | Fixed → overclaim removed, staging stated as reasoned |
+| Figure 1's "Probe, 12 wk" — the twelve weeks is supported nowhere in the paper and matches no Table 9 item | 2 | Fixed → "Mechanistic probe (preclinical)" |
+| §4.5's "macrophage uptake is the only catabolic route" is the opposite sign to §3.7's own burden model, which puts all three scavenger receptors in the influx term | 2 | Fixed → contradiction now stated explicitly as unresolved, with the condition that decides it |
+| `ocular_exposure_margins.tsv` does not reproduce the published margins directly | 2 | Flagged, see below |
+
+### Errors found and fixed, by issue
+
+**A1–A6 (citation integrity) — verified clean, and extended.** The `literature-reviewer` agent
+re-resolved all fourteen references against Europe PMC and NCBI E-utilities and found **zero
+bibliographic mismatches** — every title, author list, journal, year, volume, pages and PMID
+matches. The four database versions in [15]–[18] were re-confirmed against each provider's own
+live release endpoint (Census `release.json`, HPA release history, ChEMBL `status.json`, GEO).
+Step 1's work holds. A2's disclosure line is confirmed deleted.
+
+What Step 1 missed: six load-bearing sources were cited nowhere. Added as [19] FIELD,
+[20] ACCORD-Eye, [21] the retinal FGF21 concentration–response that anchors the entire active
+concentration of §3.4, and [22] the hepatic Kp,uu comparator of §3.3. The remaining two classes —
+the four FDA labels and the nine PDB entries — are now named at the point of use and under
+Data and code availability, and the reference-use note states that they are deliberately not
+list entries. Numbering 1–18 was left stable and the new entries appended, so no existing
+citation moved.
+
+**A4 (attribution) — one escalated conflict resolved against the source note.** An agent
+proposed changing §3.2 to say the microglial model "reports no baseline phenotype", on the
+plan's rule that the source note wins. Primary text of ref [3] was fetched: **the paper is
+right and the source note is imprecise.** Applying the rule mechanically would have introduced
+an error into a correct sentence. A second agent reached the same conclusion from the same
+text independently. No change made. The rule needs the qualifier that it yields to primary text.
+
+Two genuine attribution defects were found and fixed, both in Table 2, and both the exact
+conflation §3.2 exists to warn against: the mitochondrial-dysfunction and senescence readouts
+were measured in **cultured brain endothelium from the global knockout**, not the conditional
+retina; and the TNFα rise was measured in **global-knockout primary microglia**, not the
+conditional retina. Both rows now say so.
+
+**C1 (dropped content) — one restoration.** `REPORT.md` §1's observation that no compound in
+the ranking accelerates lipid *clearance* from the retina — every one reduces what arrives — was
+dropped in condensation, while §3.7 and conclusion 9 continue to rest on it. Restored as a note
+after Table 8. §3.2's omission of ref [2]'s oxygen-induced-retinopathy arm was also restored:
+it is a non-diabetic **disease** phenotype, and it weakens the diabetes-dependence inference
+that §4.3's staging argument is built on.
+
+**D1 (tagging) — eleven tags corrected.** Found by three agents separately. `[M]` → `[C]` where
+the number is arithmetic rather than measurement (the isoform-reversal multiples, the summed RXR
+detection, the 79%-neutral count, the log-gap figures); `[M]` → `[R]` where no computation exists
+(the detection-artefact claim, the logD from an assumed pKa, the HPA-cohort isoform lead);
+`[C]` → `[Mod]` where the figure is Monte-Carlo output (the serum-correction factors, the
+logD > 5 count); and `[C]` → `[Mod]` for the hepatoselectivity ordering. Three previously
+untagged quantitative claims now carry tags: the inclisiran apoB comparison `[R]`, the
+apoA-I/rHDL/cyclodextrin barrier claim `[R]`, and the PPARδ pro-angiogenic direction `[R]`.
+The last of these matters most: it is the assumption the paper's central hazard finding rests on,
+and it was stated as fact.
+
+**D5 (table consistency) — self-refuting arithmetic in two places.**
+
+1. §3.4 said PF-05231023 at 50–100 ng/mL equals 10,263–20,526 pg/mL of FGF21 "once the ~90%
+   scaffold mass is removed". Removing 90% of 100 ng/mL gives 10,000 pg/mL, not 20,526 — the
+   sentence contradicts itself by exactly 2×. The conjugate carries **two** 19.5 kDa arms on
+   ~190 kDa, so the hormone is 20.5% of the mass and the scaffold is **79%**; ~90% is the
+   single-arm fraction. The source note carries the same error, but this one is falsifiable from
+   masses stated in the paper's own §2.5, so "the source note wins" does not protect it.
+   Corrected to ~79%, with the stoichiometry now shown. **Four prior passes left this standing.**
+2. §3.7 said going neutral gives "a 1.16 log advantage" between 2.73 and 1.55 log units.
+   2.73 − 1.55 = 1.18. The selectivity grid adjudicates it at 1.186 and its own column
+   differences are 1.19, 1.19, 1.18. Corrected to 1.54 and 1.19, with the derivation shown.
+
+Also fixed: "Twenty-six PPARα EC₅₀ determinations" was 25 uncensored plus 6 censored (found
+independently by two agents); `0.00074` was not self-reciprocal with its own "1,340×";
+"two-compartment burden model" has one state variable, not two; Table 6 was missing the
+acceptor-0.5 row and marking as **controlled** a row its own model output marks
+`controlled=False`; three of 3,732 activities were unaccounted for; Table 5 was missing its
+seladelpar row; and Table 7's doses were bare medians of intervals spanning ~400-fold.
+
+**C2, D2, D3, D4 — verified, no change needed.** Table 9 has exactly ten rows; items 1–7 sum to
+exactly $300–470k; all seven kill criteria map to real content. All four margins and their
+fold-shortfalls now agree across all five statement sites — Step 2's fix holds. The 10× EC₅₀
+conditional in §4.4 is arithmetically true and correctly excludes the two compounds it omits.
+The Sobol indices 19% and 69% are correct against the source. Table 4's two superficially
+similar values (0.027 and 0.0267) are different quantities and both right — a naive text search
+false-positives here.
+
+**E1–E6 — see the production note below.**
+
+### Flagged, not changed — these need a decision
+
+Per the plan's rule, *any number that does not trace gets flagged here, not quietly changed.*
+
+1. **B1, the author line.** Unchanged, as Assumption 2 requires. "OSPF Ayurveda Knowledge Graph
+   Project" is an organisation. Only the user can supply author names. Five placeholder sections
+   now exist and all carry `TODO:`. **This is the one item in the whole list that no amount of
+   further work can close.**
+2. **Table 9's costs and durations are likely low by 2–4×.** The `clinical-feasibility-assessor`
+   agent judged items 1–7 to run roughly $900k–2.0M over 24–36 months against the stated
+   $300–470k over 9–12 months, driven by item 5 (the cited diabetic model runs six months of
+   STZ diabetes before any readout, two Cre lines need compound-genotype breeding, and ocular
+   LC-MS needs separate pooled cohorts), item 7 (the five LXR candidates are patent compounds
+   requiring synthesis, not catalogue items), item 6 (diabetic donor-eye accrual, which the
+   paper's own limitation (ix) says does not exist) and item 8 (the only human-subjects row,
+   costed with no ethics, consent or data-use line anywhere). **Re-costing would invent numbers
+   no source carries.** The caption now states the assumptions these figures depend on and names
+   the items that depend on resources that may not exist, without changing any figure.
+3. **"30–50% triglyceride reduction `[M]`" has no named source.** `retinal-exposure-model.md`
+   names none either, so the `[M]` tag's own "source named" requirement is unearned. This is
+   load-bearing: the 37–92× hepatic concentration back-calculation and conclusion 2 both rest
+   on it. Fixing it requires adding a citation no source note supplies.
+4. **`ocular_exposure_margins.tsv` does not reproduce the published margins directly** (two
+   agents). The file has 36 rows and the published figures are recoverable only by re-running the
+   model, not by reading the table. Nothing in the paper is wrong; the reproducibility claim
+   under Data and code availability is weaker than it reads.
+5. **The 5 > 6 > 7 > 8 ordering of Table 8's non-margin rows traces to no source.** Rows 5–8
+   carry no margin and no pChEMBL, so nothing in the table orders them, and the two upstream
+   agent reports disagree: `consensus-report.md` scored olezarsen, inclisiran and candesartan
+   5.0/5.0/5.0 (a tie) while `p2-repurpose.md` scored inclisiran 6 and candesartan 6 against
+   olezarsen 5, which would reverse rows 5 and 6. Not renumbered.
+6. **FIELD's and ACCORD-Eye's primary results are recorded nowhere in this repository.** Adding
+   the citations was in scope and is done. Re-characterising what the trials showed is not, and
+   the one qualifier added — that FIELD's prespecified ocular outcome was the need for first
+   laser therapy — comes from the trial's own title. The agents' fuller characterisations of the
+   trials were not repo-verified and were **not** incorporated.
+7. **§3.8's scaffold doses rest on a two-point potency anchor.** The neutral LLE ceiling is
+   fitted on the only two neutral PPARα ligands with reported activity, and reproduces one of
+   them at the bottom of a 25-fold measured range. Every derived dose is soft by more than a log
+   in both directions. Now stated in the text and as limitation (xiv); the numbers are unchanged
+   because re-deriving them is out of scope.
+8. **Informational, no change:** 51×, 7.3× and 1.8× are each correct but not reproducible from
+   the printed three-significant-figure margins (1/0.136 = 7.35, which rounds to 7.4).
+
+### What this pass adds to the paper's own argument
+
+Three changes are substantive enough to name, because each removes a conclusion the sources do
+not support:
+
+- **§3.4's FGF21 verdict was stated more firmly than its source note.** The source devotes a
+  section to the native-FGF21 experiment being "the strongest argument *in favour* of the relay"
+  — it isolates duration, not amplitude — and a further section to "one honest point against my
+  verdict", that *Fgf21*^−/−^ mice show **increased** neovascularisation. Neither appeared in the
+  paper. Both now do, in §3.4 and limitation (x).
+- **The surviving adiponectin route inherits the same shortfall it was taken to escape.** The
+  source states that the FGF21-to-adiponectin step has been shown in humans only at analog
+  concentrations a fibrate cannot reach. The paper called that step merely "unquantified", and
+  conclusion 4 implied an open question where the source says the single human demonstration is
+  out of reach. Both corrected.
+- **Conclusion 9 attributed the favourable efflux arithmetic to LXR**, the arm the source says
+  **fails** in the regime that defines the disease: "if retinal ABCA1 is as suppressed as the
+  lesion requires, the inducer is the wrong arm and the direct acceptor is the right one." The
+  conclusion now splits the arm in two and names the parameter that decides between them.
+
+A safety-scope statement was added as limitation (xiii): no systematic safety, toxicology or
+drug–drug-interaction assessment was performed, hazards are noted only where they bear on target
+engagement or the retinal endpoint, and their absence elsewhere is not evidence of safety. The
+paper ranks candidates and had no such statement.
+
+### Prose
+
+Scanned for roughly fifty AI-writing patterns: **zero hits.** Markdown structure verified
+mechanically — ten tables, zero column-count mismatches.
