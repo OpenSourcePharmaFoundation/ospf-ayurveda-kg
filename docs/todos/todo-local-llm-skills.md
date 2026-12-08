@@ -1347,3 +1347,20 @@ No gated job, model, install, download or server was run in this step.
    - give `llm-expert-port` the cold-read it never had.
 
 No gated job, model, install, download or server was run in this step.
+
+## Status — 2026-12-07 — coordinator note: step 4 split into three steps
+
+Written by the session supervising the chain, not by a step.
+
+- Step 1 is complete (`llm-readiness`, `llm-runtime-setup`, `llm-offload-audit`) and step 5
+  is complete (`llm-synthesis-builder`, `llm-pipeline-builder`, `llm-expert-port`). Twelve
+  skills exist.
+- **Step 4's second session also ended early**, again after a safety classifier withheld
+  one of its responses, and again before any skill was written. `llm-intake-builder`,
+  `llm-subgraph-builder` and `llm-analysis-builder` do not exist yet.
+- Step 4 now runs as three single-skill steps (4a, 4b, 4c) from
+  `docs/prompts/local-llm-skills-final-2026-12-07-prompt.md`, followed by steps 6 and 7.
+  Because step 5 ran first, each tier builder must fit what the later skills already
+  expect of it.
+- This is the last attempt at step 4 by chain. A tier-builder skill still missing after
+  it is reported as not built.
