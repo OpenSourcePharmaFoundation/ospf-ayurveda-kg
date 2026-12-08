@@ -102,7 +102,8 @@ SendMessage; a changed gold file goes back to the reviewer before Wave 3 (as in
   written as each fills), `rows.txt` (`alias_id` per row), `meta.json` (model id,
   revision, dim, pooling, max_seq_len, count, device, seconds, date, and the SHA-256 of
   the name index; `encode.py --resume` and `search.py` refuse a mismatched index).
-- **Search API** `search(queries: list[str], k: int = 5) -> list[list[Hit]]`,
+- **Search API** `search(queries: list[str], k: int = 5, *, model_dir: str | None = None) -> list[list[Hit]]`
+  (`model_dir` defaults to the registry `embedding.index_dir`; the intake linker passes it),
   `Hit = {label, node_key, name, alias, score}`. Loads shards with
   `numpy.load(mmap_mode="r")`, scores query batches of 64 against one shard at a time,
   keeps the top `10·k` aliases per shard, then aggregates per node (best alias wins) —

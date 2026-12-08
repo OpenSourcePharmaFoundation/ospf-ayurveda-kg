@@ -1364,3 +1364,93 @@ Written by the session supervising the chain, not by a step.
   expect of it.
 - This is the last attempt at step 4 by chain. A tier-builder skill still missing after
   it is reported as not built.
+
+## Status — 2026-12-07 — step 4a: llm-intake-builder
+
+**Delivered**
+- `.claude/skills/llm-intake-builder/SKILL.md` (449 lines): Tier 1, Phase C. Wave 0 writes
+  `local-llm/intake/CONTRACT.md`, `schemas.py` and `linker_config.json`. Wave 1 has five agents:
+  router author, linker author, baseline author, evaluator author and contract tester. Wave 2 has
+  three C10 reviewers, including a linker attacker who wrote no linker code. Then come the gated
+  router dev job, encoder calibration, at most three link rounds, a freeze, and one test pass.
+- **Earlier skill changed:** in `llm-embedding-index`, the search API gains a keyword-only
+  `model_dir` argument, defaulting to the registry `embedding.index_dir`. The cold-read showed that
+  linker stage 3 could not tell `search()` which vector directory to read; only the CLI had
+  `--model-dir`. This is a one-line contract change; no conventions conflict was found.
+
+**Verified**
+- `python3 scripts/check_llm_skills.py --only llm-intake-builder` → 0 errors, 0 warnings.
+- `python3 scripts/check_llm_skills.py` over all 13 `llm-*` skills → 0 errors, 0 warnings.
+- The linter was not changed.
+- Paths claimed to exist were checked with `ls`: `graph_node_index.csv`,
+  `medicinal_plants_with_uses.csv`, `chembl_approved_drugs.csv`, the July plan's `QUERY_PATTERNS`
+  at line 148, and `compute_lock.py`. Other skills' outputs are named "from `/llm-…`", and this
+  skill's own as "(creates)".
+- The linker facts were measured in `graph_node_index.csv`:
+  - 930 names sit on more than one label (Melatonin is `Compound` and `Drug/CHEMBL45`), and 152
+    repeat within a label (Chlorhexidine is `CHEMBL790` and `name:Chlorhexidine`; `CHEMBL4297088`
+    is a salt).
+  - Curcumin, Benzydamine and Triphala are not nodes.
+  - `IL6` sits next to `IL16` and `IL6R`.
+  - The graph spells `Plant/Tinspora cordifolia`, and BSI calls *Azadirachta indica* "Nim".
+- **Cold-read** (one fresh agent): two blockers, 14 should-fix items and nits. All were fixed:
+  - **Stage 3 had no model directory:** the `search()` change above, plus `model_dir` in
+    `linker_config.json`.
+  - **The `link-gold` gate could not be decided:** it is now `gold_rule`, stage 1 restricted to
+    `name` aliases and ChEMBL `Drug` synonyms (the rule the gold seeds were defined by), and it
+    passes on zero unexplained differences.
+  - **`plan_to_router` order:** "not found → last", copied from the bake-off's `gold_to_router`.
+  - **`surfaces` definition:** the bake-off rule wins over distill's wording, so unlinked
+    surfaces are included and clarification can trigger.
+  - **Decomposed strategy:** its per-call schemas are forwarded.
+  - **A failed bake-off is detected:** a decision record exists while the entry is still
+    `provisional`.
+  - **Port-check source:** registry `intake.dev_metrics`.
+  - **`link-gold`** runs on dev before the freeze and on test after it.
+  - **Defined:** the `metrics.json` keys, the `link_gold.json` file name, and the default
+    `--router-out` path.
+  - **Linker CLI:** takes `--question`, `--context-plan` and `--follow-up-of`. A router failure
+    raises `RouterFailed`.
+  - **`baseline_rules.py`** calls `keyword_router.py`'s per-question function.
+  - **Stage-2 ties** go to `unlinked`.
+  - **Preconditions:** a no-venv branch; and asking before stopping a model the user loaded.
+  - **Directories:** `router-r<m>/` and `link-r<n>/` are separate, so they no longer collide.
+  - **Scoring:** a scoring step after every job.
+  - **`--fallback keyword`** is defined on both CLIs.
+  - **Memory:** the probe threshold is the router's need, with a re-probe before each G job, and
+    the test `--need-gb` uses the measured dev peak.
+  - **Ownership:** each untested requirement now has an owner, and the linker author owns
+    `linker_index.jsonl`.
+  - **Every gate command** has the C16 environment written in full; the earlier `<C16>`
+    shorthand is gone.
+
+**Assumptions**
+- **Stdlib dataclasses, not pydantic,** for `intake/schemas.py`, as `synthesis/`, `pipeline/` and
+  `bakeoff/` do. Field names and types follow plan §2.
+- **Class ownership:** `intake/schemas.py` owns `QueryPlan`, `SeedEntity`, `Constraints` and the
+  `RouterOutput` class. `RouterOutput`'s JSON shape stays `/llm-distill-dataset`'s, and
+  `gold_to_router` stays the bake-off's.
+- **`QueryPlan` fields:** it adds `name`, `stage` and `score` to each seed, because the pipeline
+  groups seeds by `normalise(name)`. It also adds `is_follow_up`, `suggestions` and `router`.
+  Scoring uses only the gold fields.
+- **The linker's import of `local-llm/embeddings/search.py`** (lazy, by path) is the slice's one
+  cross-slice import. The embeddings slice exists as stage 3's library.
+- **Prompt:** the router ports the registered `prompt_module`, keeping the bake-off strategy
+  interface, and a parity test checks the port. It does not import the bake-off at run time. The
+  prompt is not re-tuned here; there is no router dev round beyond the port check.
+- **Phase C** is decided on test only, following `/llm-eval`. If it misses, the model-free parts
+  ship and Phase C stays `in progress`.
+
+**For later steps**
+- **Step 4b/4c (`llm-subgraph-builder`, `llm-analysis-builder`):** consume the `QueryPlan` from
+  `local-llm/intake/schemas.py`. Seeds carry `label`, `node_key`, `surface` and `name`, and
+  constraints have exactly three keys. Tier 3 applies the constraints with
+  `chembl_approved_drugs.csv` `natural_product`, `max_phase` and `withdrawn_flag`.
+- **Step 6 (`llm-build`):** intake-builder ← gold-sets + runtime-setup + the embedding-index name
+  index (bake-off preferred; stage 3 only with an `embedding` entry). Gate-name prefix `intake-`.
+- **Open for `/llm-gold-sets` when run:** `keyword_router.py` should expose a per-question
+  function, since `baseline_rules.py` imports it.
+- **Open for `/llm-runtime-setup` when run:** `jsonschema_lite` should accept a nullable integer.
+  `RouterOutput.constraints.min_max_phase` is int or null.
+
+No gated job, model, install, download or server was run in this step.
